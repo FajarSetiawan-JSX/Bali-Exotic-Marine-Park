@@ -32,7 +32,13 @@ class GetUsersResource extends JsonResource
             'level' => $this->getlevel(),
             'join' => $this->created_at,
             'status' => $this->status,
-            'online' => $this->last_activity >= now()->subMinute(5) ? true : false
+            'religion' => $this->religion,
+            'tk' => $this->status_tk,
+            'online' => $this->last_activity >= now()->subMinute(5) ? true : false,
+            'career' => [
+                'position' => $this->divisionPosition->divisionPosition->id,
+                'division' => $this->divisionPosition->divisionPosition->division->id
+            ]
         ];
     }
 }

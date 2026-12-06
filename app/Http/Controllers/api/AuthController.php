@@ -21,19 +21,27 @@ class AuthController extends Controller
 {
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
+        $valid = $request->validate([
+            'email' => ['required', 'string'],
+            'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $field = filter_var($valid['email'], FILTER_VALIDATE_EMAIL)
+            ? 'email'
+            : 'username';
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        $user = User::where($field, $valid['email'])->first();
+
+        if (!$user || !Hash::check($valid['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
-        return $user->createToken('mobile')->plainTextToken;
+
+        return response()->json([
+            'message' => 'Login successful',
+            'token' => $user->createToken('mobile')->plainTextToken,
+        ]);
     }
 
     public function logout(Request $request)

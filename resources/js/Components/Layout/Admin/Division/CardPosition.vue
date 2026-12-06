@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
                             <span>Access page</span>
                         </Link>
 
-                        <Link :href="route('super.admin.divisionposition.api', props?.position?.id)" class="w-full px-3 py-2.5 flex items-center gap-2 text-sm text-yellow-500 hover:bg-yellow-50 transition">
+                        <Link :href="route('super.admin.divisionposition.api', props?.position?.slug)" class="w-full px-3 py-2.5 flex items-center gap-2 text-sm text-yellow-500 hover:bg-yellow-50 transition">
                             <Braces :size="15" />
                             <span>Access API</span>
                         </Link>

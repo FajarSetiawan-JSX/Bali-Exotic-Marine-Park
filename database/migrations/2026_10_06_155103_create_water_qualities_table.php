@@ -20,17 +20,15 @@ return new class extends Migration
             $table->foreignId('pool_id')->constrained(
                 table: 'pools',
                 indexName: 'water_qualities_pool_id'
-            );
+            )->cascadeOnDelete();
             $table->time('time', precision: 0);
-            $table->decimal('ci', 15, 2);
             $table->decimal('ph', 15, 2);
-            $table->decimal('phMeter', 15, 2);
-            $table->decimal('celcius', 15, 2);
+            $table->decimal('celcius', 15, 2)->nullable();
             $table->decimal('sanalitas', 15, 2);
-            $table->decimal('chlorine', 15, 2);
-            $table->decimal('sodaAsh', 15, 2);
-            $table->decimal('hcl', 15, 2);
-            $table->string('additional', 200)->nullable();
+            $table->decimal('chlorine', 15, 2)->nullable();
+            $table->decimal('alkalinitas', 15, 2)->nullable();
+            $table->integer('orp');
+            $table->text('additional')->nullable();
             $table->timestamps();
         });
     }

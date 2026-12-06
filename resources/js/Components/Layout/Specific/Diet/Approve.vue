@@ -12,7 +12,8 @@ const props = defineProps(['diet', 'basic']);
 const show = ref(false);
 const loading = ref(false);
 const form = ref({
-    basic: props?.basic?.id
+    basic: props?.basic?.id,
+    approve: null
 });
 const err = ref({});
 async function approve() {
@@ -54,13 +55,24 @@ onMounted(()=>{
                 </div>
             </div>
 
-            <form @submit.prevent="approve" class="flex flex-1 flex-col overflow-hidden font-second">
+            <form @submit.prevent="approve"class="flex flex-1 flex-col overflow-hidden font-second">
                 <div class="flex-1 overflow-y-auto max-h-80 p-6 space-y-2">
                     <p class="text-sm text-slate-600">Are you sure you want to approve the <span class="text-slate-900">{{ props?.diet?.mamal }}</span> base diet plan? This action cannot be undone.</p>
                 </div>
-                <footer class="flex flex-col gap-2 border-t border-slate-200 px-5 md:px-6 py-4">
-                    <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm md:text-base font-semibold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-600">
+                <div class="grid grid-cols-2 gap-2 px-6 mb-2">
+                    <label for="aprove" class="w-full p-3 rounded-lg bg-emerald-50 border-1 border-emerald-100 has-[:checked]:ring-1 has-[:checked]:ring-emerald-500">
+                        <input type="radio" name="" id="approve" :value="true" v-model="form.approve">
                         Approve
+                    </label>
+
+                    <label for="reject" class="w-full p-3 rounded-lg bg-red-50 border-1 border-red-100 has-[:checked]:ring-1 has-[:checked]:ring-red-500">
+                        <input type="radio" name="" id="reject" :value="false" v-model="form.approve">
+                        Reject
+                    </label>
+                </div>
+                <footer class="flex flex-col gap-2 border-t border-slate-200 px-5 md:px-6 py-4 space-y-2">
+                    <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm md:text-base font-semibold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-600">
+                        Submit
                     </button>
                 </footer>
             </form>

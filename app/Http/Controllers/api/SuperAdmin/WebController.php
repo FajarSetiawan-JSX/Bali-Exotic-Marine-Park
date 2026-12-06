@@ -15,13 +15,10 @@ class WebController extends Controller
     public function index(Request $request)
     {
         $pages = Web::with(['methode']);
-        if ($request->filled('search')) {
-            $pages = $pages->where('name', 'like', '%' . $request->search . '%');
-        }
         if ($request->filled('scope')) {
             $pages = $pages->where('scope', $request->scope);
         }
-        return GetWebsResource::collection($pages->paginate(5)->withQueryString());
+        return GetWebsResource::collection($pages->paginate(10)->withQueryString());
     }
 
     /**

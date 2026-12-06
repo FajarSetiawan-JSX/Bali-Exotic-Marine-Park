@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\GetQuestionResource;
 use App\Http\Resources\Admin\GetQuestionsResource;
 use App\Models\Division;
+use App\Models\DivisionReport;
 use App\Models\Question;
 use App\Models\Section;
 use Exception;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class QuestionController extends Controller
 {
@@ -21,14 +23,20 @@ class QuestionController extends Controller
      */
     public function index(Request $request)
     {
-        $questions = Question::with(['division', 'section'])->orderBy('created_at', 'desc');
-        if ($request->filled('search')) {
-            $questions = $questions->where('question', 'like', '%' . $request->search . '%');
+        $questions = Question::with(['report.division', 'report.report', 'area'])->orderBy('created_at', 'desc');
+        if ($request->filled('division')) {
+            $d = $request->division;
+            $questions = $questions->whereHas('report.division', function ($q) use ($d) {
+                $q->where('id', '=', $d);
+            });
         }
-        if ($request->filled('option')) {
-            $questions = $questions->where('option', '=', $request->option);
+        if ($request->filled('report')) {
+            $r = $request->report;
+            $questions = $questions->whereHas('report.report', function ($q) use ($r) {
+                $q->where('id', '=', $r);
+            });
         }
-        $questions = $questions->paginate(12)->withQueryString();
+        $questions = $questions->paginate(15)->withQueryString();
         return GetQuestionsResource::collection($questions);
     }
 
@@ -38,54 +46,60 @@ class QuestionController extends Controller
     public function store(Request $request)
     {
         $valid = Validator::make($request->all(), [
+            'division' => 'required|exists:divisions,name|string',
+            'report' => 'required|exists:reports,name|string',
+            'area' => 'nullable|exclude_unless:division,Security|required_if:report,Patrol|exists:areas,id',
+            'typeAnswer' => 'required|in:Checklist,Text,Upload',
+            'typeQuestion' => 'required|in:Normal,Incident,Additional,Case',
+            'required' => 'required|boolean',
             'question' => 'required|string',
-            'type' => 'required|in:Checklist,Text',
-            'division' => 'required|exists:divisions,id',
-            'part' => 'nullable|in:A,B,C,D,E,F,G,H',
-            'section' => 'nullable|exists:sections,id'
+            'caseTypeAnswer' => 'nullable|string|in:Text,Upload',
+            'caseQuestion' => 'nullable|string|required_with:caseTypeAnswer'
         ], [
-            'required' => ':attribute is required',
-            'string' => 'Format input must be string',
-            'type.in' => 'Only Checklist or Text',
-            'part.in' => 'Only A until H part available',
-            'exists' => ':attribute ID does not exists'
+            'required' => ':attribute is required.',
+            'required_if' => ':attribute is required when division is Security and report is Patrol.',
+            'string' => ':attribute must be a string.',
+            'in' => 'The selected :attribute is invalid.',
+            'exists' => ':attribute does not exist.',
         ])->validate();
-        $division = Division::where('id', '=', $valid['division'])->first();
-        $part = null;
-        if ($division->name === 'Security') {
-            if ($valid['section']) {
-                $section = Section::where('id', '=', $valid['section'])->first();
-                if ($section->incident == 1) {
-                    if ($valid['part']) {
-                        $part = $valid['part'];
-                    } else {
-                        return response()->json(['message' => 'Part is required'], 422);
-                    }
-                }
-            } else {
-                return response()->json(['message' => 'Section is required'], 422);
-            }
+        $division = $valid['division'];
+        $report = $valid['report'];
+        $divisionreport = DivisionReport::whereHas('division', function ($q) use ($division) {
+            $q->where('name', '=', $division);
+        })->whereHas('report', function ($query) use ($report) {
+            $query->where('name', '=', $report);
+        })->first();
+        if (!$divisionreport) {
+            return response()->json(['message' => 'The division you selected has no ' . $report . ' reports.'], 404);
         }
         DB::beginTransaction();
         try {
             $question = Question::create([
+                'division_report_id' => $divisionreport->id,
+                'area_id' => $report == 'Patrol' ? $valid['area'] : null,
+                'case' => $valid['typeQuestion'],
+                'type' => $valid['typeAnswer'],
+                'required_answer' => $valid['required'],
                 'question' => $valid['question'],
-                'type' => $valid['type'],
-                'division_id' => $division->id,
-                'part' => $part,
             ]);
-            if ($division->name == 'Security') {
-                $question->section()->create([
-                    'section_id' => $valid['section']
+            if ($valid['caseTypeAnswer'] && $valid['caseQuestion']) {
+                Question::create([
+                    'reference_question_id' => $question->id,
+                    'division_report_id' => $divisionreport->id,
+                    'area_id' => $report == 'Patrol' ? $valid['area'] : null,
+                    'case' => 'Case',
+                    'type' => $valid['caseTypeAnswer'],
+                    'required_answer' => TRUE,
+                    'question' => $valid['caseQuestion'],
                 ]);
             }
-            $question->load('division', 'section');
+            $question->load('report.division', 'report.report', 'area');
             DB::commit();
             return new GetQuestionResource($question);
         } catch (Exception $e) {
             DB::rollBack();
             Log::error([
-                'title' => 'new question',
+                'title' => 'create new question',
                 'file' => 'Controller : api/SuperAdmin/QuestionController.php',
                 'pesan' => $e->getMessage(),
                 'baris' => $e->getLine()
@@ -108,56 +122,45 @@ class QuestionController extends Controller
     public function update(Request $request, $id)
     {
         $valid = Validator::make($request->all(), [
+            'division' => 'required|exists:divisions,name',
+            'report' => 'required|exists:reports,name',
+            'area' => 'nullable|exclude_unless:division,Security|required_if:report,Patrol|exists:areas,id',
+            'typeAnswer' => 'required|in:Checklist,Text,Upload',
+            'typeQuestion' => 'required|in:Normal,Incident,Additional,Case',
+            'required' => 'required|boolean',
             'question' => 'required|string',
-            'type' => 'required|in:Checklist,Text',
-            'division' => 'required|exists:divisions,id',
-            'part' => 'nullable|in:A,B,C,D,E,F,G,H',
-            'section' => 'nullable|exists:sections,id'
         ], [
-            'required' => ':attribute is required',
-            'string' => 'Format input must be string',
-            'type.in' => 'Only Checklist or Text',
-            'part.in' => 'Only A until H part available',
-            'exists' => ':attribute ID does not exists'
+            'required' => ':attribute is required.',
+            'required_if' => ':attribute is required when division is Security and report is Patrol.',
+            'string' => ':attribute must be a string.',
+            'in' => 'The selected :attribute is invalid.',
+            'exists' => ':attribute does not exist.',
         ])->validate();
+        $division = $valid['division'];
+        $report = $valid['report'];
+        $divisionreport = DivisionReport::whereHas('division', function ($q) use ($division) {
+            $q->where('name', '=', $division);
+        })->whereHas('report', function ($query) use ($report) {
+            $query->where('name', '=', $report);
+        })->first();
+        if (!$divisionreport) {
+            return response()->json(['message' => 'The division you selected has no ' . $report . ' reports.'], 404);
+        }
         $question = Question::where('id', '=', $id)->first();
         if (!$question) {
             return response()->json(['message' => 'Question ID not found'], 404);
         }
-        $division = Division::where('id', '=', $valid['division'])->first();
-        $part = null;
-        if ($division->name === 'Security') {
-            if ($valid['section']) {
-                $section = Section::where('id', '=', $valid['section'])->first();
-                if ($section->incident == 1) {
-                    if ($valid['part']) {
-                        $part = $valid['part'];
-                    } else {
-                        return response()->json(['message' => 'Part is required'], 422);
-                    }
-                }
-            } else {
-                return response()->json(['message' => 'Section is required'], 422);
-            }
-        }
         DB::beginTransaction();
         try {
             $question->update([
+                'division_report_id' => $divisionreport->id,
+                'area_id' => $report == 'Patrol' ? $valid['area'] : null,
+                'case' => $valid['typeQuestion'],
+                'type' => $valid['typeAnswer'],
+                'required_answer' => $valid['required'],
                 'question' => $valid['question'],
-                'type' => $valid['type'],
-                'division_id' => $division->id,
-                'part' => $part,
             ]);
-            if ($division->name === 'Security') {
-                $question->section()->updateOrCreate(
-                    [],
-                    [
-                        'section_id' => $valid['section'],
-                    ]
-                );
-            } else {
-                $question->section()->delete();
-            }
+            $question->load('report.division', 'report.report', 'area');
             DB::commit();
             return response()->json(['data' => 'Success update question']);
         } catch (Exception $e) {

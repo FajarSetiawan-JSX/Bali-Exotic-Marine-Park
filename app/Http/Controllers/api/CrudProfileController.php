@@ -4,11 +4,12 @@ namespace App\Http\Controllers\api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class CrudProfileController extends Controller
@@ -98,15 +99,24 @@ class CrudProfileController extends Controller
     public function image(Request $request)
     {
         $valid = Validator::make($request->all(), [
-            'profile' => 'required|image|mimes:png,jpg|max:1024'
+            'profile' => 'required|file|mimes:jpg,jpeg,png|max:2048'
         ], [
             'required' => 'Please select a profile image',
-            'image' => 'File must be an image',
+            'file' => ':attribute must be a valid file.',
             'mimes' => 'Only png or jpg file are allowed',
             'max' => 'File is too large.'
         ])->validate();
-
-        dd($request->all());
+        $user = Auth::user();
+        if($user->profile){
+            Storage::disk('public')->delete($user->profile);
+        }
+        $path = null;
+        if ($request->hasFile('profile')) {
+            $path = $request->file('profile')->store('profile', 'public');
+        }
+        $user->update([
+            'profile' => $path
+        ]);
         return response()->json(['message' => 'success']);
     }
 }

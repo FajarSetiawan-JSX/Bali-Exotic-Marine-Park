@@ -30,4 +30,8 @@ class DivisionPosition extends Model
     {
         return $this->hasMany(Permission_api::class, 'division_position_id');
     }
+    public function notification(): HasMany
+    {
+        return $this->hasMany(NotificationTarget::class, 'division_position_id');
+    }
 }

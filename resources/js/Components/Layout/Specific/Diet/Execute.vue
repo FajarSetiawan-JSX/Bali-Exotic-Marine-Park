@@ -6,6 +6,7 @@ import axios from 'axios';
 import { eror } from '@/Helper/Toast';
 import FullScreenLoading from '@/Components/FullScreenLoading.vue';
 import LoadingPrimary from '../../LoadingPrimary.vue';
+import { computed } from 'vue';
 
 const emit = defineEmits(['close', 'success']);
 const props = defineProps(['diet', 'basic']);
@@ -16,7 +17,6 @@ const form = ref({
     gelatin: '',
     selar: '',
     layang: '',
-    total: ''
 });
 const err = ref({});
 async function create() {
@@ -34,6 +34,9 @@ async function create() {
         loading.value = false;
     }
 }
+const total = computed(()=>{
+    return parseFloat(form.value.gelatin || 0) + parseFloat(form.value.selar || 0) + parseFloat(form.value.layang || 0);
+})
 onMounted(()=>{
     setTimeout(()=>{
         show.value = true;
@@ -50,7 +53,7 @@ onMounted(()=>{
                         <h2 class="text-xl font-bold text-slate-900">
                             Intake diet plan
                         </h2>
-                        <p class="text-sm text-slate-500">Intake the {{ props?.diet?.mamal }} diet plan</p>
+                        <p class="text-sm text-slate-500">Intake the <span class="text-slate-800">{{ props?.diet?.mamal }}</span> diet plan</p>
                     </div>
                     <button type="button" @click="emit('close')" class="rounded-lg p-2 transition hover:bg-slate-100">
                         <X size="20" />
@@ -59,27 +62,25 @@ onMounted(()=>{
             </div>
 
             <form @submit.prevent="create" class="flex flex-1 flex-col overflow-hidden font-second">
-                <div class="flex-1 overflow-y-auto max-h-80 p-6 space-y-2">
-                    <div class="col-span-2">
+                <div class="flex-1 overflow-y-auto max-h-80 p-6 space-y-2 overflow-y-scroll">
+                    <div>
                         <label for="gelatin" class="block text-sm font-medium text-slate-700">Gelatin</label>
                         <input v-model="form.gelatin" type="number" name="gelatin" id="gelatin" placeholder="Gelatin" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.gelatin" class="mt-2 text-red-500 text-xs">{{ err.gelatin[0] }}</p>
+                        <p v-if="err?.gelatin" class="mt-2 text-red-500 text-xs">{{ err?.gelatin[0] }}</p>
                     </div>
-                    <div class="col-span-2">
-                        <label for="selar" class="block text-sm font-medium text-slate-700">Selar</label>
-                        <input v-model="form.selar" type="text" name="selar" id="selar" placeholder="Selar" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.selar" class="mt-2 text-red-500 text-xs">{{ err.selar[0] }}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="selar" class="block text-sm font-medium text-slate-700">Selar</label>
+                            <input v-model="form.selar" type="text" name="selar" id="selar" placeholder="Selar" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err?.selar" class="mt-2 text-red-500 text-xs">{{ err?.selar[0] }}</p>
+                        </div>
+                        <div>
+                            <label for="layang" class="block text-sm font-medium text-slate-700">Layang</label>
+                            <input v-model="form.layang" type="text" name="layang" id="layang" placeholder="Layang" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err?.layang" class="mt-2 text-red-500 text-xs">{{ err?.layang[0] }}</p>
+                        </div>
                     </div>
-                    <div class="col-span-2">
-                        <label for="layang" class="block text-sm font-medium text-slate-700">Layang</label>
-                        <input v-model="form.layang" type="text" name="layang" id="layang" placeholder="Layang" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.layang" class="mt-2 text-red-500 text-xs">{{ err.layang[0] }}</p>
-                    </div>
-                    <div class="col-span-2">
-                        <label for="total" class="block text-sm font-medium text-slate-700">Total</label>
-                        <input v-model="form.total" type="number" name="total" id="total" placeholder="Total" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.total" class="mt-2 text-red-500 text-xs">{{ err.total[0] }}</p>
-                    </div>
+                    <label for="total" class="block text-sm font-medium text-slate-700 col-span-2">Total : {{ total }}</label>
                 </div>
                 <footer class="flex flex-col gap-2 border-t border-slate-200 px-5 md:px-6 py-4">
                     <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm md:text-base font-semibold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-600">

@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreignId('division_id')->constrained(
                 table: 'divisions',
                 indexName: 'division_positions_division_id'
-            );
+            )->cascadeOnDelete();
             $table->timestamps();
         });
     }

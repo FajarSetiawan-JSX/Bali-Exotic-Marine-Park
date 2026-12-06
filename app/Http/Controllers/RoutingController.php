@@ -4,15 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Api;
 use App\Models\Area;
+use App\Models\AssignSupervisor;
 use App\Models\BookingMethode;
 use App\Models\Division;
 use App\Models\DivisionPosition;
 use App\Models\ForgetPassword;
 use App\Models\Level;
+use App\Models\Mamals;
+use App\Models\Methode;
 use App\Models\Month;
+use App\Models\Permission_api;
+use App\Models\Permission_web;
+use App\Models\Pool;
 use App\Models\Position;
 use App\Models\Program;
 use App\Models\Question;
+use App\Models\Report;
 use App\Models\Section;
 use App\Models\Supplier;
 use App\Models\Time;
@@ -66,15 +73,6 @@ class RoutingController extends Controller
         $users = User::query()->count();
         $online = User::where('last_activity', '>=', now()->subMinute(5))->count();
         return Inertia::render('User', ['divisions' => $result, 'users' => $users, 'online' => $online]);
-    }
-
-    public function userAccess($id)
-    {
-        $user = User::where('id', '=', $id)->first();
-        if (!$user) {
-            abort(404, 'User Not Found!');
-        }
-        return Inertia::render('UserAccess', ['user' => $user]);
     }
 
     public function division()
@@ -131,7 +129,11 @@ class RoutingController extends Controller
 
     public function spvassign()
     {
-        return Inertia::render('Assign');
+        $divisions = Division::whereHas('level', function($q){
+            $q->where('level', '=', 3);
+        })->count();
+        $assign = AssignSupervisor::count();
+        return Inertia::render('Assign', ['division' => $divisions, 'assign' => $assign]);
     }
 
     public function web()
@@ -142,7 +144,8 @@ class RoutingController extends Controller
 
     public function api()
     {
-        return Inertia::render('Api');
+        $methodes = Methode::all();
+        return Inertia::render('Api', ['methodes' => $methodes]);
     }
 
     public function scheduleCreate($user, $month)
@@ -162,17 +165,24 @@ class RoutingController extends Controller
             abort(404, 'Division Position not found!');
         }
         $webs = Web::where('scope', '!=', 'Super Admin')->get();
-        return Inertia::render('DivisionPositionPage', ['divisionposition' => $divisionposition, 'webs' => $webs]);
+        $total = Permission_web::whereHas('divisionPosition', function ($q) use ($slug) {
+            $q->where('slug', '=', $slug);
+        })->count();
+        return Inertia::render('DivisionPositionPage', ['divisionposition' => $divisionposition, 'webs' => $webs, 'total' => $total]);
     }
 
-    public function divisionpositionapi($id)
+    public function divisionpositionapi($slug)
     {
-        $divisionposition = DivisionPosition::where('id', '=', $id)->first();
+        $divisionposition = DivisionPosition::where('slug', '=', $slug)->first();
         if (!$divisionposition) {
             abort(404, 'Division Position not found!');
         }
         $apis = Api::where('scope', '!=', 'Super Admin')->with('methode')->get();
-        return Inertia::render('DivisionPositionAPI', ['divisionposition' => $divisionposition, 'apis' => $apis]);
+        $methodes = Methode::all();
+        $total = Permission_api::whereHas('divisionPosition', function ($q) use ($slug) {
+            $q->where('slug', '=', $slug);
+        })->count();
+        return Inertia::render('DivisionPositionAPI', ['divisionposition' => $divisionposition, 'apis' => $apis, 'methodes' => $methodes, 'total' => $total]);
     }
 
     public function supplier()
@@ -186,9 +196,12 @@ class RoutingController extends Controller
         $total = Question::count();
         $checklist = Question::where('type', '=', 'Checklist')->count();
         $text = $total - $checklist;
-        $divisions = Division::all();
-        $section = Section::all();
-        return Inertia::render('Question', ['total' => $total, 'normal' => $checklist, 'incident' => $text, 'divisions' => $divisions, 'sections' => $section]);
+        $divisions = Division::whereHas('level', function ($q) {
+            $q->where('level', '=', 3);
+        })->with(['report.report'])->get();
+        $area = Area::all();
+        $report = Report::all();
+        return Inertia::render('Question', ['total' => $total, 'normal' => $checklist, 'incident' => $text, 'divisions' => $divisions, 'areas' => $area, 'reports' => $report]);
     }
 
     public function methode()
@@ -212,11 +225,15 @@ class RoutingController extends Controller
         return Inertia::render('ProgramBooking', ['programs' => $programs]);
     }
 
-    public function pool(){
-        return Inertia::render('Pool');
+    public function pool()
+    {
+        $total = Pool::count();
+        return Inertia::render('Pool', ['total' => $total]);
     }
 
-    public function mamal(){
-        return Inertia::render('Mamal');
+    public function mamal()
+    {
+        $total = Mamals::count();
+        return Inertia::render('Mamal', ['total' => $total]);
     }
 }

@@ -15,8 +15,8 @@ class ApiController extends Controller
     public function index(Request $request)
     {
         $apis = Api::with(['methode']);
-        if ($request->filled('search')) {
-            $apis = $apis->where('name', 'like', '%' . $request->search . '%');
+        if ($request->filled('metode')) {
+            $apis = $apis->where('methode_id', '=', $request->metode);
         }
         if ($request->filled('scope')) {
             $apis = $apis->where('scope', $request->scope);

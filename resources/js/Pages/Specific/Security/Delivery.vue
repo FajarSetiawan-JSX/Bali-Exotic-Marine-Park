@@ -10,19 +10,19 @@ import axios from 'axios';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 import { formatDateTime } from '@/Helper/FormatDateTime';
-import Update from '@/Components/Layout/Admin/Program/Update.vue';
-import Delete from '@/Components/Layout/Admin/Program/Delete.vue';
 import { useCounter } from '@/Helper/counter';
 import Card from '@/Components/Layout/Specific/Security/Delivery/Card.vue';
+import Done from '@/Components/Layout/Specific/Security/Delivery/done.vue';
 
+const props = defineProps(['total', 'received', 'unreceived']);
 const counttotal = useCounter();
+const countreceived = useCounter();
+const countunreceived = useCounter();
 const search = ref('');
-const modalcreate = ref(false);
-const modalupdate = ref(false);
-const modaldelete = ref(false);
+const modalarrive = ref(false);
 const loading = ref(false);
 const openMenu = ref(null);
-const programs = ref([]);
+const deliveries = ref([]);
 const pagination = ref({});
 const record = ref({});
 const from = ref('');
@@ -30,14 +30,14 @@ const to = ref('');
 async function get(page = 1) {
     try{
         loading.value = true;
-        const response = await axios.get(route('super.admin.program.index'), {
+        const response = await axios.get(route('specific.delivery.index'), {
             params: {
                 page: page,
                 search: search.value
             }
         })
-        pagination.value = response?.data?.meta;
-        programs.value = response?.data?.data;
+        pagination.value = response?.data?.meta ?? {};
+        deliveries.value = response?.data?.data ?? [];
     }catch(error){
         eror(error?.response?.status, error?.response?.statusText);
     }finally{
@@ -75,45 +75,23 @@ function clear(){
     to.value = '';
     get();
 }
-function handleopendelete(data){
+function handleopenarrive(data){
+    modalarrive.value = true;
     record.value = data;
-    modaldelete.value = true;
 }
-function handlclosedelete(){
-    modaldelete.value = false;
+function handleclosearrive(){
+    modalarrive.value = false;
     record.value = {};
 }
-
-function handleopenupdate(data){
-    record.value = data;
-    modalupdate.value = true;
-}
-function handlecloseupdate(){
+function successarive(){
+    modalarrive.value = false;
     record.value = {};
-    modalupdate.value = false;
-}
-
-function handlesuccesscreate(data){
-    modalcreate.value = false;
-    programs.value.unshift(data);
-    succes('Success', 'The new program was successfully added.')
-    get()
-}
-function handlesuccessupdate(){
-    modalupdate.value = false;
-    succes('Success', 'program has been successfully updated.')
-    record.value = {}
-    get()
-}
-function handlesuccessdelete(){
-    modaldelete.value = false;
-    succes('Success', 'program has been successfully updated.')
-    record.value = {}
-    get()
+    succes('Success', 'The delivery successfully updated')
+    get();
 }
 watch(search, (val) => {
     setTimeout(()=>{
-        //get();
+        get();
     },1000)
 },{ immediate: true });
 function toggleMenu(id) {
@@ -126,7 +104,10 @@ const handleClickOutside = () => {
     closeMenu()
 }
 onMounted(()=>{
-    //get();
+    get();
+    counttotal.start(props?.total);
+    countreceived.start(props?.received);
+    countunreceived.start(props.unreceived);
     document.addEventListener('click', handleClickOutside);
 })
 onBeforeUnmount(() => {
@@ -144,65 +125,56 @@ onBeforeUnmount(() => {
        <section class="w-full space-y-4 sm:space-y-6">
             <div class="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0">
-                    <p
-                    class="flex items-center gap-2 text-xs font-semibold tracking-widest text-teal-600 uppercase"
-                    >
+                    <p class="flex items-center gap-2 text-xs font-semibold tracking-widest text-teal-600 uppercase">
                     <span class="size-1.5 rounded-full bg-teal-600"></span>
-                    Penerimaan Barang
+                    Goods Receipt
                     </p>
-            
-                    <h1
-                    class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl md:text-5xl"
-                    >
-                    Delivery<span class="text-teal-500">.</span>
-                    </h1>
+                    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl md:text-5xl">Delivery<span class="text-teal-500">.</span></h1>
             
                     <p class="mt-2 text-xs text-slate-500 sm:text-sm md:text-base">
-                    Monitor setiap pengiriman, dari kedatangan hingga diterima.
+                    Monitor every shipment, from arrival until it is received.
                     </p>
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
                     <ShieldCheck class="size-5 text-teal-700 sm:size-6" :stroke-width="1.75" />
                     <div>
-                    <p class="text-xs font-semibold text-slate-900 sm:text-sm">
-                        Pos Keamanan Utama
-                    </p>
-                    <p class="text-xs text-slate-500">Bali Exotic Marine Park</p>
+                        <p class="text-xs font-semibold text-slate-900 sm:text-sm">
+                            Security division
+                        </p>
+                        <p class="text-xs text-slate-500">Bali Exotic Marine Park</p>
                     </div>
                 </div>
             </div>
             <div class="grid w-full grid-cols-2 divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-3 lg:divide-x">
                 <div class="border-r border-b border-slate-200 p-4 sm:p-5 md:p-6 lg:border-r-0 lg:border-b-0">
                     <div class="flex items-start justify-between gap-2">
-                    <p class="text-xs text-slate-600 sm:text-sm">Total pengiriman</p>
-                    <Package class="size-4 shrink-0 text-teal-600 sm:size-5" :stroke-width="1.75" />
+                        <p class="text-xs text-slate-600 sm:text-sm">Total</p>
+                        <Package class="size-4 shrink-0 text-teal-600 sm:size-5" :stroke-width="1.75" />
                     </div>
                     <p class="mt-3 text-2xl font-bold text-slate-900 sm:mt-4 sm:text-3xl md:text-4xl">
-                    06
+                    {{ counttotal.count }}
                     </p>
-                    <p class="mt-1 text-xs text-slate-500">Semua pengiriman</p>
+                    <p class="mt-1 text-xs text-slate-500">All Delivery</p>
                 </div>
-                <div
-                    class="border-b border-slate-200 p-4 sm:p-5 md:p-6 lg:border-b-0"
-                >
+                <div class="border-b border-slate-200 p-4 sm:p-5 md:p-6 lg:border-b-0">
                     <div class="flex items-start justify-between gap-2">
-                    <p class="text-xs text-slate-600 sm:text-sm">Diterima</p>
-                    <PackageCheck class="size-4 shrink-0 text-emerald-600 sm:size-5" :stroke-width="1.75" />
+                        <p class="text-xs text-slate-600 sm:text-sm">Received</p>
+                        <PackageCheck class="size-4 shrink-0 text-emerald-600 sm:size-5" :stroke-width="1.75" />
                     </div>
                     <p class="mt-3 text-2xl font-bold text-slate-900 sm:mt-4 sm:text-3xl md:text-4xl">
-                    04
+                    {{ countreceived.count }}
                     </p>
-                    <p class="mt-1 text-xs text-slate-500">Barang telah diserahkan</p>
+                    <p class="mt-1 text-xs text-slate-500">The items have been handed over</p>
                 </div>
                 <div class="p-4 sm:p-5 md:p-6">
                     <div class="flex items-start justify-between gap-2">
-                    <p class="text-xs text-slate-600 sm:text-sm">Menunggu</p>
-                    <Clock class="size-4 shrink-0 text-amber-600 sm:size-5" :stroke-width="1.75" />
+                        <p class="text-xs text-slate-600 sm:text-sm">Waiting</p>
+                        <Clock class="size-4 shrink-0 text-amber-600 sm:size-5" :stroke-width="1.75" />
                     </div>
                     <p class="mt-3 text-2xl font-bold text-slate-900 sm:mt-4 sm:text-3xl md:text-4xl">
-                    01
+                    {{ countunreceived.count }}
                     </p>
-                    <p class="mt-1 text-xs text-slate-500">Konfirmasi penerima</p>
+                    <p class="mt-1 text-xs text-slate-500">waiting for the item to be received / picked up</p>
                 </div>
             </div>
         </section>
@@ -239,12 +211,25 @@ onBeforeUnmount(() => {
         </section>
 
         <section>
-            <Card />
+            <template v-if="loading">
+                <LoadingPrimary />
+            </template>
+            <template v-else>
+                <template v-if="deliveries?.length > 0">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <Card v-for="delivery in deliveries" :key="delivery?.id" :delivery="delivery" @done="handleopenarrive" />
+                    </div>
+                </template>
+                <template v-else>
+                    <p class="text-center font-primary tex-md text-red-500">No Delivery reports available.</p>
+                </template>
+            </template>
         </section>
 
         <section class="mt-6">
-            <PaginationNumber :pagination="pagination" :name="'Purchase Orders'" @next="next" @page="page" @prev="prev" />
+            <PaginationNumber :pagination="pagination" :name="'Deliveries'" @next="next" @page="page" @prev="prev" />
         </section>
+        <Done v-if="modalarrive" @close="handleclosearrive" @success="successarive" :delivery="record" />
     </AuthenticatedLayout>
 </template>
 

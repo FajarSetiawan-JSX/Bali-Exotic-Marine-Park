@@ -46,18 +46,18 @@ onMounted(()=>{
             <p data-aos="fade-down" data-aos-delay="500" class="text-center text-sm text-white/80">Update <span class="text-white">{{ props?.data?.position?.name }}</span> position for the <span class="text-white">{{ props?.division?.name }}</span> division.</p>
             <form action="" @submit.prevent="update" class="font-second text-black my-2">
                 <div class="grid grid-cols-2 px-3 gap-2 my-3">
-                    <div data-aos="fade-left" data-aos-delay="500" data-aos-offset="0" class="grid grid-cols-1 gap-2 col-span-2">
-                        <label for="position" class="text-lg text-white italic">Position</label>
-                        <select v-model="form.position" id="position" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
+                    <div class="grid grid-cols-1 gap-2 col-span-2">
+                        <label data-aos="zoom-in" data-aos-offset="0" for="position" class="text-lg text-white italic">Position</label>
+                        <select data-aos="zoom-in" data-aos-offset="0" datadata-aos-delay="100" v-model="form.position" id="position" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
                             <option selected disabled value="">Select Position</option>
                             <option v-for="position in props?.positions" :key="position.id" :value="position.id">{{ position?.name }}</option>
                         </select>
                         <p v-if="err?.position" class="text-xs font-second text-red-800">{{ err?.position[0] }}</p>
                     </div>
 
-                    <div data-aos="fade-left" data-aos-delay="500" data-aos-offset="0" class="grid grid-cols-1 gap-2 col-span-2">
-                        <label for="name" class="text-lg text-white italic">Name</label>
-                        <input type="text" name="" id="name" v-model="form.name" placeholder="Head/Staff of marketing" class="px-4 py-2 rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee] w-full">
+                    <div class="grid grid-cols-1 gap-2 col-span-2">
+                        <label data-aos="zoom-in" data-aos-offset="0" datadata-aos-delay="200" for="name" class="text-lg text-white italic">Name</label>
+                        <input data-aos="zoom-in" data-aos-offset="0" datadata-aos-delay="300" type="text" name="" id="name" v-model="form.name" placeholder="Head/Staff of marketing" class="px-4 py-2 rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee] w-full">
                         <p v-if="err?.name" class="text-xs font-second text-red-800">{{ err?.name[0] }}</p>
                     </div>
 

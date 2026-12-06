@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('templete_id')->constrained(
                 table: 'templetes',
                 indexName: 'schedules_templete_id'
-            );
+            )->cascadeOnDelete();
             $table->foreignId('date_id')->constrained(
                 table: 'dates',
                 indexName: 'schedules_date_id'

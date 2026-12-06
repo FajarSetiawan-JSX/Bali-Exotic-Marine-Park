@@ -41,7 +41,7 @@ async function create() {
 
 onMounted(()=>{
     users.value = props?.users;
-    console.log('month : ', props.users);
+    console.log('user : ', props.users);
 })
 </script>
 

@@ -28,7 +28,7 @@ class AbsenController extends Controller
     {
         $valid = Validator::make($request->all(), [
             'schedule' => 'required|exists:schedules,id',
-            'reason' => 'required|string',
+            'reason' => 'required|exists:reasons,id',
             'additional' => 'nullable|max:100',
             'img' => 'nullable|file|mimes:jpg,jpeg,png|max:2048'
         ], [
@@ -48,7 +48,7 @@ class AbsenController extends Controller
                 $path = $request->file('img')->store('absen', 'public');
             }
             $schedule->absen()->create([
-                'reason' => $valid['reason'],
+                'reason_id' => $valid['reason'],
                 'information' => $valid['additional'],
                 'img' => $path
             ]);

@@ -75,30 +75,28 @@ onMounted(()=>{
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <div>
-                            <label for="diet" class="block text-sm font-medium text-slate-700">Diet</label>
-                            <input v-model="form.diet" type="text" name="diet" id="diet" placeholder="30.5 kg" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                            <p v-if="err.diet" class="mt-2 text-red-500 text-xs">{{ err.diet[0] }}</p>
-                        </div>
-                        <div>
                             <label for="frquency" class="block text-sm font-medium text-slate-700">Breathing Frequency</label>
                             <input v-model="form.frquency" type="number" name="frquency" id="frquency" placeholder="10 / min" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                             <p v-if="err.frquency" class="mt-2 text-red-500 text-xs">{{ err.frquency[0] }}</p>
                         </div>
+
+                        <div>
+                            <label for="faces" class="block text-sm font-medium text-slate-700">Feces</label>
+                            <input v-model="form.faces" type="text" name="faces" id="faces" placeholder="30" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.faces" class="mt-2 text-red-500 text-xs">{{ err.faces[0] }}</p>
+                        </div>
                     </div>
-                    <div class="col-span-2">
-                        <label for="faces" class="block text-sm font-medium text-slate-700">Faces</label>
-                        <input v-model="form.faces" type="text" name="faces" id="faces" placeholder="30" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.faces" class="mt-2 text-red-500 text-xs">{{ err.faces[0] }}</p>
-                    </div>
-                    <div class="col-span-2">
-                        <label for="floating" class="block text-sm font-medium text-slate-700">Floating</label>
-                        <input v-model="form.floating" type="text" name="floating" id="floating" placeholder="20.5" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.floating" class="mt-2 text-red-500 text-xs">{{ err.floating[0] }}</p>
-                    </div>
-                    <div class="col-span-2">
-                        <label for="attentive" class="block text-sm font-medium text-slate-700">Attentive</label>
-                        <input v-model="form.attentive" type="text" name="attentive" id="attentive" placeholder="Attentive good" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.attentive" class="mt-2 text-red-500 text-xs">{{ err.attentive[0] }}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div>
+                            <label for="floating" class="block text-sm font-medium text-slate-700">Floating</label>
+                            <input v-model="form.floating" type="text" name="floating" id="floating" placeholder="20.5" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.floating" class="mt-2 text-red-500 text-xs">{{ err.floating[0] }}</p>
+                        </div>
+                        <div>
+                            <label for="attentive" class="block text-sm font-medium text-slate-700">Attentive</label>
+                            <input v-model="form.attentive" type="text" name="attentive" id="attentive" placeholder="Attentive good" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.attentive" class="mt-2 text-red-500 text-xs">{{ err.attentive[0] }}</p>
+                        </div>
                     </div>
                     <div class="col-span-2">
                         <label for="skin" class="block text-sm font-medium text-slate-700">Skin Condition</label>

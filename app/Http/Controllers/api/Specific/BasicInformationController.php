@@ -33,7 +33,7 @@ class BasicInformationController extends Controller
             $templets = Templete::where('user_id', '=', $user->id)->pluck('id');
             $basics = $basics->whereIn('templete_id', $templets);
         }
-        $basics = $basics->with(['date', 'division', 'templete.user', 'templete.templetetime.time', 'additional', 'visitor', 'patrol'])->paginate(10)->withQueryString();
+        $basics = $basics->with(['date', 'division', 'templete.user', 'templete.templetetime.time', 'additional', 'visitor'])->paginate(10)->withQueryString();
         return GetBasicInformationsResource::collection($basics);
     }
 
@@ -75,7 +75,7 @@ class BasicInformationController extends Controller
                     'detail' => $valid['detail']
                 ]);
             }
-            $basic->load(['date', 'division', 'templete.user', 'templete.templetetime.time', 'additional', 'visitor', 'patrol']);
+            $basic->load(['date', 'division', 'templete.user', 'templete.templetetime.time', 'additional', 'visitor']);
             $user->log()->create([
                 'log' => $user->name .  ' Create new basic information at ' . $date->date
             ]);

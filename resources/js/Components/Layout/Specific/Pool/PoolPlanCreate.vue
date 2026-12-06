@@ -6,9 +6,10 @@ import axios from 'axios';
 import { eror } from '@/Helper/Toast';
 import FullScreenLoading from '@/Components/FullScreenLoading.vue';
 import LoadingPrimary from '../../LoadingPrimary.vue';
+import { computed } from 'vue';
 
 const emit = defineEmits(['close', 'success']);
-const props = defineProps(['basic', 'pools']);
+const props = defineProps(['basic', 'pools', 'poolplans']);
 const show = ref(false);
 const loading = ref(false);
 const form = ref({
@@ -24,7 +25,7 @@ async function create() {
     try{
         err.value = {};
         loading.value = true;
-        const response = await axios.post(route('super.admin.program.store'), form.value);
+        const response = await axios.post(route('specific.pool.plan.store'), form.value);
         emit('success', response?.data?.data);
     }catch(error){
         if(error?.response?.status == 422){
@@ -35,6 +36,9 @@ async function create() {
         loading.value = false;
     }
 }
+const availablePools = computed(() => {
+    return props?.pools?.filter(pool => !props?.poolplans?.some(plan => plan?.pool === pool?.name));
+});
 onMounted(()=>{
     setTimeout(()=>{
         show.value = true;
@@ -66,9 +70,9 @@ onMounted(()=>{
                             <label for="pool" class="block text-sm font-medium text-slate-700">Pool</label>
                             <select name="" id="category" v-model="form.pool" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                                 <option selected disabled value="">Select Pool</option>
-                                <option :value="pool?.id" v-for="pool in props?.pools">{{ pool?.name }}</option>
+                                <option :value="pool?.id" v-for="pool in availablePools" :key="pool?.id">{{ pool?.name }}</option>
                             </select>
-                            <p v-if="err.pool" class="mt-2 text-red-500 text-xs">{{ err.pool[0] }}</p>
+                            <p v-if="err?.pool" class="mt-2 text-red-500 text-xs">{{ err.pool[0] }}</p>
                         </div>
                         <div>
                             <label for="ci" class="block text-sm font-medium text-slate-700">Chroline</label>
@@ -84,7 +88,7 @@ onMounted(()=>{
                         </div>
                         <div>
                             <label for="hcl" class="block text-sm font-medium text-slate-700">HCL</label>
-                            <input v-model="form.soda" type="number" name="feel" id="hcl" placeholder="30 kg" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <input v-model="form.hcl" type="number" name="feel" id="hcl" placeholder="30 kg" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                             <p v-if="err.hcl" class="mt-2 text-red-500 text-xs">{{ err.hcl[0] }}</p>
                         </div>
                     </div>

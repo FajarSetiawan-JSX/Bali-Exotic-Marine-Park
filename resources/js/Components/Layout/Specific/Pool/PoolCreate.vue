@@ -1,11 +1,11 @@
 <script setup>
-import FormLoading from '@/Components/FormLoading.vue';
 import { X, Plus } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 import axios from 'axios';
 import { eror } from '@/Helper/Toast';
 import FullScreenLoading from '@/Components/FullScreenLoading.vue';
 import LoadingPrimary from '../../LoadingPrimary.vue';
+import { computed } from 'vue';
 
 const emit = defineEmits(['close', 'success']);
 const props = defineProps(['basic', 'pools']);
@@ -15,19 +15,34 @@ const form = ref({
     basic: props?.basic?.id,
     pool: '',
     time: '',
-    ci: '',
     ph: '',
-    phmeter: '',
     c: '',
     ppt: '',
+    chlorine: '',
+    alkalinitas: '',
+    orp: '',
     caption: ''
 });
+const selectpool = computed(()=>{
+    return props?.pools?.find(item => {
+        return item?.id === form.value.pool;
+    })
+})
+const openalkalinitas = computed(()=>{
+    const select = props?.pools?.find(item => {
+        return item?.id === Number(form.value.pool)
+    })
+    if(select?.name === 'Main Pool' || select?.name === 'Quarantine Pool'){
+        return true
+    }
+    return false
+})
 const err = ref({});
 async function create() {
     try{
         err.value = {};
         loading.value = true;
-        const response = await axios.post(route('super.admin.program.store'), form.value);
+        const response = await axios.post(route('specific.pool.report.store'), form.value);
         emit('success', response?.data?.data);
     }catch(error){
         if(error?.response?.status == 422){
@@ -75,42 +90,47 @@ onMounted(()=>{
                         </div>
                         <div>
                             <label for="time" class="block text-sm font-medium text-slate-700">Time</label>
-                            <input v-model="form.time" type="time" name="algae" id="time" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <input v-model="form.time" type="time" name="algae" id="time" step="60" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                             <p v-if="err.time" class="mt-2 text-red-500 text-xs">{{ err.time[0] }}</p>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <div>
-                            <label for="ci" class="block text-sm font-medium text-slate-700">CI</label>
-                            <input v-model="form.ci" type="number" name="feel" id="ci" placeholder="0.3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                            <p v-if="err.ci" class="mt-2 text-red-500 text-xs">{{ err.ci[0] }}</p>
+                            <label for="ph" class="block text-sm font-medium text-slate-700">PH</label>
+                            <input v-model="form.ph" type="number" name="feel" id="ph" step="any" placeholder="-6.3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.ph" class="mt-2 text-red-500 text-xs">{{ err.ph[0] }}</p>
                         </div>
                         <div>
-                            <label for="ph" class="block text-sm font-medium text-slate-700">PH</label>
-                            <input v-model="form.ph" type="number" name="feel" id="ph" placeholder="-6.3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                            <p v-if="err.ph" class="mt-2 text-red-500 text-xs">{{ err.ph[0] }}</p>
+                            <label for="ppt" class="block text-sm font-medium text-slate-700">Salinitas (ppt)</label>
+                            <input v-model="form.ppt" type="number" name="feel" id="ppt" step="any" placeholder="-6.3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.ppt" class="mt-2 text-red-500 text-xs">{{ err.ppt[0] }}</p>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <div>
-                            <label for="phm" class="block text-sm font-medium text-slate-700">PH Meter</label>
-                            <input v-model="form.phmeter" type="number" name="feel" id="phm" placeholder="5.3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                            <p v-if="err.phmeter" class="mt-2 text-red-500 text-xs">{{ err.phmeter[0] }}</p>
+                            <label for="orp" class="block text-sm font-medium text-slate-700">ORP</label>
+                            <input v-model="form.orp" type="number" name="feel" id="orp" step="any" placeholder="123 Mv" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.orp" class="mt-2 text-red-500 text-xs">{{ err.orp[0] }}</p>
                         </div>
                         <div>
                             <label for="celcius" class="block text-sm font-medium text-slate-700">Suhu (Celcius)</label>
-                            <input v-model="form.c" type="number" name="feel" id="celcius" placeholder="24.5" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <input v-model="form.c" type="number" name="feel" id="celcius" step="any" placeholder="24.5" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                             <p v-if="err.c" class="mt-2 text-red-500 text-xs">{{ err.c[0] }}</p>
                         </div>
                     </div>
                     <div class="col-span-2">
-                        <label for="ppt" class="block text-sm font-medium text-slate-700">Salinitas (ppt)</label>
-                        <input v-model="form.ppt" type="number" name="feel" id="ppt" placeholder="-6.3" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.ppt" class="mt-2 text-red-500 text-xs">{{ err.ppt[0] }}</p>
+                        <label for="chlorine" class="block text-sm font-medium text-slate-700">Free chlorine</label>
+                        <input v-model="form.chlorine" type="number" name="feel" id="chlorine" step="any" placeholder="-6.3 ppm" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                        <p v-if="err.chlorine" class="mt-2 text-red-500 text-xs">{{ err.chlorine[0] }}</p>
+                    </div>
+                    <div v-if="openalkalinitas" class="col-span-2">
+                        <label for="alkalinitas" class="block text-sm font-medium text-slate-700">Alkalinitas</label>
+                        <input v-model="form.alkalinitas" type="number" name="feel" id="alkalinitas" step="any" placeholder="123 ppm" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                        <p v-if="err.alkalinitas" class="mt-2 text-red-500 text-xs">{{ err.alkalinitas[0] }}</p>
                     </div>
                     <div class="col-span-2">
                         <label for="caption" class="block text-sm font-medium text-slate-700">Caption</label>
-                        <input v-model="form.caption" type="text" name="height" id="caption" placeholder="something caption" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                        <textarea v-model="form.caption" type="text" name="height" id="caption" placeholder="something caption" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"></textarea>
                         <p v-if="err.caption" class="mt-2 text-red-500 text-xs">{{ err.caption[0] }}</p>
                     </div>
                 </div>

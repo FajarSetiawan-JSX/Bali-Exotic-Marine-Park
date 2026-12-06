@@ -20,6 +20,9 @@ import { useCounter } from '@/Helper/counter';
 import Table from '@/Components/Layout/Specific/Diet/Table.vue';
 
 const user = usePage().props?.auth;
+const props = defineProps(['total', 'approve']);
+const countotal = useCounter();
+const countapprove = useCounter();
 const search = ref('');
 const notifications = ref([]);
 const openMenu = ref(null);
@@ -51,18 +54,9 @@ async function get(page = 1) {
         loading.value = false;
     }
 }
-function handleopendelete(data){
-    record.value = data;
-    modaldelete.value = true;
-}
 function handlclosedelete(){
     modaldelete.value = false;
     record.value = {};
-}
-
-function handleopenupdate(data){
-    record.value = data;
-    modalupdate.value = true;
 }
 function handlecloseupdate(){
     record.value = {};
@@ -92,7 +86,10 @@ function handlesuccessdelete(){
     record.value = {}
     get()
 }
-
+onMounted(()=>{
+    countotal.start(props?.total ?? 0);
+    countapprove.start(props?.approve ?? 0);
+});
 </script>
 
 <template>
@@ -126,7 +123,7 @@ function handlesuccessdelete(){
                         <div class="flex flex-1 flex-col gap-2 pr-6 lg:min-w-[190px] lg:border-l lg:border-white/10 lg:px-8 lg:pr-8">
                             <ClipboardList class="h-6 w-6 text-[#38bdf8]" />
                             <p class="mt-2 text-sm text-[#8fb8da]">Total Diet Plan</p>
-                            <p class="text-5xl font-bold leading-none sm:text-6xl">00</p>
+                            <p class="text-5xl font-bold leading-none sm:text-6xl">{{ countotal.count }}</p>
                             <p class="text-xs text-[#8fb8da]">All diet plans</p>
                         </div>
         
@@ -134,7 +131,7 @@ function handlesuccessdelete(){
                         <div class="flex flex-1 flex-col gap-2 border-l border-white/10 pl-6 lg:min-w-[190px] lg:px-8">
                             <CheckCheck class="h-6 w-6 text-[#3ddcb0]" />
                             <p class="mt-2 text-sm text-[#8fb8da]">Approved</p>
-                            <p class="text-5xl font-bold leading-none text-[#3ddcb0] sm:text-6xl">00</p>
+                            <p class="text-5xl font-bold leading-none text-[#3ddcb0] sm:text-6xl">{{ countapprove.count }}</p>
                             <p class="flex items-start gap-1.5 text-xs text-[#3ddcb0]">
                                 <Check class="mt-0.5 h-3 w-3 shrink-0" />
                                 <span>Approved diet plans</span>

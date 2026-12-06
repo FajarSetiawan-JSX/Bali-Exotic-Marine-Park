@@ -14,7 +14,6 @@ class Visitor extends Model
     {
         return $this->belongsTo(BasicInformation::class, 'basic_information_id');
     }
-
     public function supplier(): HasOne
     {
         return $this->hasOne(VisitorSupplier::class, 'visitor_id');

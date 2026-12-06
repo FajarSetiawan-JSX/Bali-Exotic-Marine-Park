@@ -18,7 +18,13 @@ const reschedules = ref([]);
 async function get(page = 1) {
     try{
         loading.value = true;
-        const response = await axios.get('/api/priority-second/');
+        const response = await axios.get(route('general.reschedules'), {
+            params: {
+                page: page
+            }
+        });
+        reschedules.value = response.data.data;
+        pagination.value = response.data.meta;
     }catch(error){
         eror(error)
     }finally{
@@ -123,11 +129,11 @@ onMounted(()=>{
                     </div>
                 </template>
                 <template v-else>
-
+                    <h1 class="text-red-500 text-center text-sm font-primary my-5">No reschedules available.</h1>
                 </template>
             </template>
 
-            <PaginationNumber :pagination="pagination" :name="'Submissions'" @next="next" @page="page" @prev="prev" />
+            <PaginationNumber :pagination="pagination" :name="'Reschedules'" @next="next" @page="page" @prev="prev" />
         </section>
     </AuthenticatedLayout>
 </template>

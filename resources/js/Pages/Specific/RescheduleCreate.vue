@@ -69,7 +69,7 @@ onMounted(()=>{
                 <div class="space-y-5">
                     <div>
                         <label class="block text-sm font-medium text-gray-600 mb-1.5">
-                            Tukar Dengan Siapa? (Swap With)
+                            Target Officer
                         </label>
                         <div class="relative">
                             <Users class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -84,7 +84,7 @@ onMounted(()=>{
     
                     <div>
                         <label class="block text-sm font-medium text-gray-600 mb-1.5">
-                            Pilih Tanggal Pengganti (Replacement Date)
+                            Select date your target shift will be swapped
                         </label>
                         <div class="relative">
                             <Calendar class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-teal-600" />
@@ -95,7 +95,7 @@ onMounted(()=>{
                     <div>
                         <label class="flex items-center gap-1.5 text-sm font-medium text-gray-600 mb-1.5">
                             <MessageSquareText class="h-4 w-4" />
-                            Alasan Reschedule (Reason)
+                            Note
                         </label>
                         <textarea v-model="form.reason" rows="3" placeholder="Provide a brief reason for this request..." class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm sm:text-base text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-teal-400 resize-none"></textarea>
                     </div>

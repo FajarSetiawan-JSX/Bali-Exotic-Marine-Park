@@ -18,7 +18,7 @@ return new class extends Migration
                 indexName: 'visitors_basic_information_id'
             )->cascadeOnDelete();
             $table->enum('category', ['supplier', 'vendor', 'guest', 'guide', 'personal']);
-            $table->string('name');
+            $table->string('name')->nullable();
             $table->integer('count')->nullable();
             $table->string('information')->nullable();
             $table->time('time', 0);

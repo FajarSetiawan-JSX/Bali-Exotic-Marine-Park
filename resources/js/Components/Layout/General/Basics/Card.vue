@@ -1,5 +1,5 @@
 <script setup>
-import { ChevronDown, ChevronUp, Clock3, User, MapPin, X, AlertTriangle, Check, ShieldCheck, ClipboardCheck, Eye } from 'lucide-vue-next';
+import { ChevronDown, ChevronUp, Clock3, User, MapPin, X, AlertTriangle, Check, ShieldCheck, ClipboardCheck, Eye, ConciergeBell } from 'lucide-vue-next';
 import { ref } from 'vue';
 import { formatTime } from '@/Helper/FormatTime';
 import { formatDateTime } from '@/Helper/FormatDateTime';
@@ -46,7 +46,7 @@ const isOpen = ref(false);
                             • No Issue / Clear
                         </span>
 
-                        <span class="hidden rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600 md:inline-flex">
+                        <span v-if="props?.basic?.done" class="hidden rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600 md:inline-flex">
                             Completed
                         </span>
 
@@ -63,7 +63,7 @@ const isOpen = ref(false);
                     <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600">
                         • No Issue / Clear
                     </span>
-                    <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600">
+                    <span v-if="props?.basic?.done" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600">
                         Completed
                     </span>
                 </div>
@@ -101,13 +101,22 @@ const isOpen = ref(false);
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-2">
-                                <div class="rounded-lg bg-slate-50 p-2">
+                                <div v-if="props?.basic?.division == 'Security'" class="rounded-lg bg-slate-50 p-2">
                                     <div class="text-xs text-slate-400">
                                         Total Patrol Area
                                     </div>
                                     <div class="mt-0.5 flex gap-1 text-xs font-medium text-slate-700">
                                         <MapPin :size="11" class="mt-0.5 shrink-0 text-slate-400"/>
                                         0 / 5
+                                    </div>
+                                </div>
+                                <div v-if="props?.basic?.division == 'AWF' || props?.basic?.division == 'Reservation / Cashier' || props?.basic?.division == 'Multimedia'" class="rounded-lg bg-slate-50 p-2">
+                                    <div class="text-xs text-slate-400">
+                                        Activity Booking Today
+                                    </div>
+                                    <div class="mt-0.5 flex gap-1 text-xs font-medium text-slate-700">
+                                        <ConciergeBell :size="11" class="mt-0.5 shrink-0 text-slate-400"/>
+                                        0
                                     </div>
                                 </div>
                                 <div class="rounded-lg bg-slate-50 p-2">

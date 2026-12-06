@@ -16,17 +16,6 @@ class GetBookingsResource extends JsonResource
     public function toArray(Request $request): array
     {
         $division = Division::where('name', '=', $this->basic->templete->user->getdivision())->with(['assign.user'])->first();
-        $total = $this->order()->get()->sum(function ($item) {
-            return $item->program->price;
-        });
-        $order = $this->order()->get()->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'program' => $item->program->program->name . '-' . $item->program->category,
-                'price' => $item->program->price,
-                'session' => $item->session
-            ];
-        });
         return [
             'id' => $this->id,
             'basic_id' => $this->basic->id,
@@ -39,9 +28,24 @@ class GetBookingsResource extends JsonResource
             'guide' => $this->guide ?? 'No Guide',
             'activity' => $this->activity,
             'payment' => $this->payment,
-            'order' => $order,
-            'total' => $total,
-            'date' => $this->created_at
+            'date' => $this->created_at,
+            'order' => $this->order()->get()->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'program' => $item->program->program->name . '-' . $item->program->category,
+                    'price' => $item->program->price,
+                    'session' => $item->session,
+                    'assign' => $item?->assignawf ? [
+                        'id' => $item->assignawf->id,
+                        'assignby' => $item->assignawf->assignby->user->name,
+                        'assignto' => [
+                            'name' => $item->assignawf->assignto->officer->user->name,
+                            'division' => $item->assignawf->assignto->officer->user->getdivision(),
+                            'position' => $item->assignawf->assignto->officer->user->getposition(),
+                        ]
+                    ] : null,
+                ];
+            }),
         ];
     }
 }

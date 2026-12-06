@@ -2,11 +2,19 @@
 import { X, CircleCheck, Pickaxe } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 import { formatDate } from '@/Helper/FormatDate';
+import { computed } from 'vue';
 
 const emit = defineEmits(['close']);
 const props = defineProps(['diet']);
 const show = ref(false);
 const err = ref({});
+const totaldiet = computed(() => {
+    const total =
+        Number(props?.diet?.gelatin ?? 0) +
+        Number(props?.diet?.selar ?? 0) +
+        Number(props?.diet?.layang ?? 0);
+    return Number(total.toFixed(2));
+});
 onMounted(()=>{
     setTimeout(()=>{
         show.value = true;
@@ -64,7 +72,7 @@ onMounted(()=>{
                         </div>
                         <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
                             <span class="text-base font-bold text-slate-900">Total</span>
-                            <span class="text-base font-bold text-purple-700">{{ props?.diet?.total }}</span>
+                            <span class="text-base font-bold text-purple-700">{{ totaldiet }}</span>
                         </div>
                     </div>
 

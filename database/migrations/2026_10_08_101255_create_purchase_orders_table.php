@@ -22,15 +22,14 @@ return new class extends Migration
                 indexName: 'purchase_orders_spv_id'
             );
             $table->string('supplier');
-            $table->string('item');
+            $table->string('item')->nullable();
             $table->decimal('nominal', 15, 0);
             $table->text('rekening');
             $table->enum('category', ['Operational', 'Project', 'Loss and Break']);
             $table->enum('status',['Normal', 'Urgent', 'Incidental']);
+            $table->enum('type',['Addition', 'New']);
             $table->integer('duration');
             $table->text('remark')->nullable();
-            $table->enum('confirm', ['confirmed', 'reject', 'waiting'])->default('waiting');
-            $table->date('confirm_at')->nullable();
             $table->timestamps();
         });
     }

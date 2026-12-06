@@ -150,8 +150,10 @@ onMounted(()=>{
                             <label for="tk" class="text-lg text-white italic">Status TK</label>
                             <select name="" id="tk" v-model="form.tk" class="rounded-lg">
                                 <option disabled selected value="">Select TK Status</option>
-                                <option value="TK/O" class="text-black">TK/O</option>
-                                <option value="K1" class="text-black">K1</option>
+                                <option value="TK/0" class="text-black">TK / O</option>
+                                <option value="K/0" class="text-black">K / 0</option>
+                                <option value="K/1" class="text-black">K / 1</option>
+                                <option value="K/2" class="text-black">K / 2</option>
                             </select>
                         </div>
                         <p v-if="err?.tk" class="text-xs font-second text-red-800">{{ err?.tk[0] }}</p>

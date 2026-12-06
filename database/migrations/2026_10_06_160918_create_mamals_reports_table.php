@@ -21,9 +21,8 @@ return new class extends Migration
                 table: 'mamals',
                 indexName: 'mamals_reports_mamal_id'
             )->cascadeOnDelete();
-            $table->decimal('diet', 5,2);
             $table->integer('breathe');
-            $table->decimal('faces', 5,2);
+            $table->decimal('feces', 5,2);
             $table->decimal('floating', 5,2);
             $table->string('attentive');
             $table->string('skin');

@@ -17,7 +17,7 @@ import Absen from '@/Components/Layout/General/Schedule/Absen.vue';
 import { formatTime } from '@/Helper/FormatTime';
 
 const user = usePage().props?.auth;
-const props = defineProps(['worktime', 'months']);
+const props = defineProps(['worktime', 'months', 'reasons']);
 const weekDays = [ 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const search = ref('');
 const month = ref({});
@@ -39,9 +39,7 @@ async function get() {
         });
         month.value = response?.data?.data;
         dates.value = response?.data?.data?.date ?? [];
-        console.log(month.value);
     }catch(error){
-        console.log(error.response);
         if(error?.response?.status == 404){
             eror(error?.response?.status, '0 data schedule');
         }else{
@@ -285,6 +283,6 @@ onMounted(()=>{
         <Generate v-if="modalcreate" @close="modalcreate = false" @success="handlesuccescreate" />
         <Delete v-if="modaldelete" @close="modaldelete = false" @success="handlesuccesdelete" :months="props?.months" />
         <Download v-if="modaldownload" @close="modaldownload = false" :month="form.month" />
-        <Absen v-if="modalabsen" @close="modalabsen = false" @success="handlesuccesabsen" :schedule="record" />
+        <Absen v-if="modalabsen" @close="modalabsen = false" @success="handlesuccesabsen" :schedule="record" :reasons="props?.reasons" />
     </AuthenticatedLayout>
 </template>

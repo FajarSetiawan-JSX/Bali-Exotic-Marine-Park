@@ -14,29 +14,34 @@ class GetDietPlanResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $approve = $this?->approve->last();
+
+        $execute = $approve?->execute;
+
         return [
             'id' => $this->id,
-            'officer' => $this->basic->templete->user->name,
-            'mamal_id' => $this->mamal->id,
-            'mamal' => $this->mamal->name,
-            'date' => $this->basic->date->date,
-            'total' => $this->total,
+            'officer' => $this->basic?->templete?->user?->name,
+            'mamal_id' => $this->mamal?->id,
+            'mamal' => $this->mamal?->name,
+            'date' => $this->basic?->date?->date,
             'gelatin' => $this->gelatin,
             'selar' => $this->selar,
             'layang' => $this->layang,
-            'approval' => $this->approve ? [
-                'officer' => $this->approve->basic->templete->user->name,
-                'date' => $this->approve->basic->date->date,
-                'execute' => $this->approve->execute ? [
-                    'officer' => $this->approve->execute->basic->templete->user->name,
-                    'date' => $this->approve->execute->basic->date->date,
-                    'gelatin' => $this->approve->execute->gelatin,
-                    'selar' => $this->approve->execute->selar,
-                    'layang' => $this->approve->execute->layang,
-                    'total' => $this->approve->execute->total,
-                ] : null
+            'approval' => $approve ? [
+                'officer' => $approve->basic?->templete?->user?->name,
+                'date' => $approve->basic?->date?->date,
+                'revised' => $approve->revised,
+                'approve' => $approve->approve,
+                'execute' => $execute ? [
+                    'officer' => $execute->basic?->templete?->user?->name,
+                    'date' => $execute->basic?->date?->date,
+                    'gelatin' => $execute->gelatin,
+                    'selar' => $execute->selar,
+                    'layang' => $execute->layang,
+                    'total' => $execute->total,
+                ] : null,
             ] : null,
-            'allow' => $this->approve ? true : false
+            'allow' => $approve !== null,
         ];
     }
 }

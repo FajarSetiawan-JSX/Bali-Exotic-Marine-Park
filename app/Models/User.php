@@ -63,6 +63,20 @@ class User extends Authenticatable
         })->value('name');
     }
 
+    public function getrole(): ?string
+    {
+        return Position::whereHas('position.user.user', function ($query) {
+            $query->where('id', '=', $this->id);
+        })->value('name');
+    }
+
+    public function getsupervisor(): ?string
+    {
+        return User::whereHas('division.division', function($q){
+            $q->where('name', '=', $this->getdivision());
+        })->value('name');
+    }
+
     public function web()
     {
         return Permission_web::whereHas('divisionPosition', function ($query) {
@@ -120,5 +134,9 @@ class User extends Authenticatable
     public function workorder(): HasMany
     {
         return $this->hasMany(WorkOrder::class, 'spv_id');
+    }
+    public function notification(): HasMany
+    {
+        return $this->hasMany(UserNotification::class, 'user_id');
     }
 }

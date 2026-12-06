@@ -27,7 +27,8 @@ class GetBasicInformationsResource extends JsonResource
             'handover' => $this->handover,
             'detail' => $this->additional->detail ?? null,
             'supervisor' => $supervisor->name ?? 'Unknown',
-            'tanggal' => $this->created_at
+            'tanggal' => $this->created_at,
+            'done' => $this->done
         ];
     }
 }

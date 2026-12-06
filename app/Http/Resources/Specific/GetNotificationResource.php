@@ -19,7 +19,7 @@ class GetNotificationResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->user->user->name,
-            'position' => $this->user->divisionPosition->name,
+            'position' => $this->user->divisionPosition->name ?? 'The author is not registered any division',
             'notification' => $this->notification,
             'img' => $this->img,
             'date' => $this->created_at,

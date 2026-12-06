@@ -8,26 +8,36 @@ import NoDataSymbol from '@/Components/NoDataSymbol.vue';
 import { eror, succes } from '@/Helper/Toast';
 import Create from '@/Components/Layout/Admin/Attachment/Create.vue';
 import Delete from '@/Components/Layout/Admin/Attachment/Delete.vue';
+import { computed } from 'vue';
+import { useCounter } from '@/Helper/counter';
 
+const props = defineProps(['division', 'assign']);
+const counter = useCounter();
 const opencreate = ref(false);
 const openmodal = ref(false);
 const id = ref('');
 const dropdown = ref(null);
 const loadingget = ref(false);
 const supervisors = ref([]);
+const progres = ref(0);
 const divisionsavailabel = ref({});
+const show = ref(false);
 async function get() {
     try{
         loadingget.value = true;
         const response = await axios.get(route('super.admin.supervisor.index'));
-        supervisors.value = response?.data?.supervisors;
-        divisionsavailabel.value = response?.data?.divisions;
+        supervisors.value = response?.data?.supervisors ?? [];
+        divisionsavailabel.value = response?.data?.divisions ?? {};
     }catch(error){
         eror(error?.response?.status, error?.response?.statusText);
     }finally{
         loadingget.value = false;
     }
 }
+const persentase = computed(() => {
+    const total = Number(props?.division);
+    return total > 0 ? Math.round((9 / total) * 100) : 0;
+});
 function handlesuccessattach() {
     succes('Success Assign Supervisor','Supervisor assigned successfully');
     opencreate.value = false;
@@ -49,6 +59,14 @@ function handleclosedelete() {
 }
 onMounted(()=>{
     get()
+    counter.start(persentase?.value);
+    setTimeout(() => {
+        progres.value = persentase?.value;
+    }, 1000);
+    setTimeout(() => {
+        show.value = true;
+    }, 200);
+    console.log(props?.division);
 })
 </script>
 
@@ -61,8 +79,8 @@ onMounted(()=>{
                 Supervisor Assign
             </h1>
         </template>
-        <section class="p-5 my-3.5">
-            <section class="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <section class="">
+            <section class="grid grid-cols-1 gap-3 xl:grid-cols-3">
                 <div data-aos="flip-up" class="rounded-2xl lg:col-span-2 bg-gradient-to-br from-indigo-700 to-blue-600 p-8 text-white relative overflow-hidden font-second">
                     <div class="inline-flex items-center rounded-full bg-white/10 px-4 py-1 text-xs font-medium mb-6 backdrop-blur">
                         GOVERNANCE PRIORITY 2
@@ -99,30 +117,36 @@ onMounted(()=>{
                     <p class="text-xs tracking-widest text-slate-400 uppercase mb-6 font-primary">
                         Division attachment prencentage
                     </p>
-
                     <h1 class="text-6xl font-bold text-indigo-600">
-                        98.2%
+                        {{ counter.count }}%
                     </h1>
-
-                    <div class="flex items-center gap-2 mt-4 mb-6">
-                        <span class="text-green-500 font-semibold">
-                            Updated at
-                        </span>
-
-                        <span class="text-slate-500 text-sm">
-                            Target Met
-                        </span>
-                    </div>
-                    <div class="h-2 rounded-full bg-indigo-500 mb-5" />
+                    <div class="h-2 rounded-full bg-indigo-500 mb-5 transition-all duration-1000 ease-out" :style="{ width: `${progres}%` }" />
                     <p class="text-sm text-slate-400">
-                        Calculated across 24 active division
+                        Calculated across <span class="text-slate-600">{{ props?.division }}</span> active division level 3
                     </p>
                 </div>
             </section>
 
             <header class="m-5">
-                <h4 data-aos="fade-up" class="text-black font-semibold font-second my-1.5 text-2xl">Assigned divisions</h4>
-                <h5 data-aos="fade-down" class="text-slate-700 text-sm font-second">Manage organizational units and member distribution.</h5>
+                <Transition
+                    enter-active-class="transition-all duration-500 ease-out"
+                    enter-from-class="opacity-0 translate-y-3"
+                    enter-to-class="opacity-100 translate-y-0"
+                >
+                    <h4 v-if="show" class="text-black font-semibold font-second my-1.5 text-2xl">
+                        Assigned divisions
+                    </h4>
+                </Transition>
+
+                <Transition
+                    enter-active-class="transition-all duration-500 ease-out delay-150"
+                    enter-from-class="opacity-0 translate-y-3"
+                    enter-to-class="opacity-100 translate-y-0"
+                >
+                    <h5 v-if="show" class="text-slate-700 text-sm font-second">
+                        Manage organizational units and member distribution.
+                    </h5>
+                </Transition>
             </header>
 
             <section>

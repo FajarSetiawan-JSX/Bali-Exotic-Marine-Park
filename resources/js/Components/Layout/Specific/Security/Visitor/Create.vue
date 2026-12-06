@@ -23,6 +23,8 @@ const form = ref({
     information: '',
     total: '',
     img: null,
+    supplier: '',
+    booking: '',
 });
 const err = ref({});
 
@@ -52,13 +54,25 @@ async function create() {
         data.append('type', form.value.type);
         data.append('time', form.value.time);
         data.append('total', form.value.total);
+        data.append('supplier', form.value.supplier);
+        data.append('booking', form.value.booking);
         data.append('information', form.value.information);
         if (form.value.img) {
             data.append('img', form.value.img);
         }
-        const response = await axios.post(route('specific.security.delivery.store'), data);
-        console.log(response.data)
-        emit('success', form.value.type);
+        const response = await axios.post(route('specific.security.visitor.store'), data);
+        let nama = form.value.name;
+        if(form.value.type == 'supplier'){
+            nama = props?.suppliers?.find((item) => {
+                return item?.id === form.value.supplier
+            }).name
+        }
+        if(form.value.type == 'guest'){
+            nama = props?.bookings?.find((item) => {
+                return item?.id === form.value.booking
+            }).name
+        }
+        emit('success', form.value.type, nama, form.value.information, form.value.time);
     } catch (error) {
         console.log(error?.response);
         if (error?.response?.status == 422) {
@@ -116,13 +130,13 @@ onMounted(()=>{
                             Name
                         </label>
                         <template v-if="form.type == 'supplier'">
-                            <select name="" id="name" v-model="form.name" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <select name="" id="name" v-model="form.supplier" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                                 <option selected disabled value="">Select Supplier Name</option>
                                 <option :value="supplier?.id" v-for="supplier in props?.suppliers">{{ supplier?.name }}</option>
                             </select>
                         </template>
                         <template v-else-if="form.type == 'guest'">
-                            <select name="" id="name" v-model="form.name" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <select name="" id="name" v-model="form.booking" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
                                 <option selected disabled value="">Select Guest Name</option>
                                 <option :value="booking?.id" v-for="booking in props?.bookings">{{ booking?.name }}</option>
                             </select>

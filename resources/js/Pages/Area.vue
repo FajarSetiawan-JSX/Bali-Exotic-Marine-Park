@@ -6,8 +6,7 @@ import { onMounted, ref, watch } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
 import { usePage } from '@inertiajs/vue3';
-import { Plus, Trash, SquarePen } from 'lucide-vue-next';
-import Card from '@/Components/Layout/Admin/Api/Card.vue';
+import { Plus, Trash, SquarePen, ArrowLeft } from 'lucide-vue-next';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import { onBeforeUnmount } from 'vue';
@@ -36,10 +35,8 @@ async function get(page = 1) {
             }
         });
         areas.value = response.data.data ?? [];
-        pagination.value = response.data.meta;
-        console.log(response?.data)
+        pagination.value = response.data.meta ?? {};
     }catch(error){
-        console.log(error.response);
         eror(error?.response?.status, error?.response?.data?.message);
     }finally{
         loading.value = false;
@@ -60,8 +57,8 @@ function prev(page){
         get(page)
     }
 }
-watch(()=>search.value, ($newsearch)=>{
-    if($newsearch){
+watch(()=>search.value, (newsearch)=>{
+    if(newsearch){
         setTimeout(() => {
             get()
         }, 1000);

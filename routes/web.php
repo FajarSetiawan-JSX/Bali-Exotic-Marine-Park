@@ -4,9 +4,6 @@ use App\Http\Controllers\DailySecurityRoutingController;
 use App\Http\Controllers\GeneralRoutingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoutingController;
-use App\Http\Controllers\RoutingPriority1Controller;
-use App\Http\Controllers\RoutingPriority2Controller;
-use App\Http\Controllers\RoutingPriority3Controller;
 use App\Http\Controllers\SpecificRoutingController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,56 +27,71 @@ Route::middleware(['auth', 'verified', 'super_admin_page', 'throttle:web'])->gro
     Route::get('/web', [RoutingController::class, 'web'])->name('super.admin.permision.web');
     Route::get('/api', [RoutingController::class, 'api'])->name('super.admin.permission.api');
     Route::get('/division/{slug}', [RoutingController::class, 'position'])->name('super.admin.division.position');
-    Route::get('/divisionposition/{slug}', [RoutingController::class, 'divisionpositionpage'])->name('super.admin.divisionposition.page');
-    Route::get('/user/access/{id}', [RoutingController::class, 'userAccess'])->name('super.admin.user.access');
-    Route::get('/divisionposition/api/{id}', [RoutingController::class, 'divisionpositionapi'])->name('super.admin.divisionposition.api');
+    Route::get('/divisionposition/web/{slug}', [RoutingController::class, 'divisionpositionpage'])->name('super.admin.divisionposition.page');
+    Route::get('/divisionposition/api/{slug}', [RoutingController::class, 'divisionpositionapi'])->name('super.admin.divisionposition.api');
 });
 
 Route::middleware(['auth', 'verified', 'general_page'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::get('/dashboard', [GeneralRoutingController::class, 'dashboard'])->name('dashboard');
     Route::get('/schedule', [GeneralRoutingController::class, 'schedule'])->name('schedule');
+    Route::get('/item', [GeneralRoutingController::class, 'item'])->name('item');
     Route::get('/reschedules', [GeneralRoutingController::class, 'reschedules'])->name('reschedules');
     Route::get('/user/{id}', [GeneralRoutingController::class, 'userDetail'])->name('user.detail');
+    Route::get('/user/history/{id}', [GeneralRoutingController::class, 'history'])->name('user.history');
     Route::get('/user/{id}/contract', [GeneralRoutingController::class, 'usercontract'])->name('user.contract');
-    Route::get('/user/history/{id}', [GeneralRoutingController::class, 'userHistory'])->name('user.history');
 });
 
 Route::middleware(['auth', 'verified', 'specific_page'])->group(function () {
+    Route::get('/consents', [SpecificRoutingController::class, 'consent'])->name('specific.consents');
+    Route::get('/absences', [GeneralRoutingController::class, 'absences'])->name('absences');
+    Route::get('/presences', [GeneralRoutingController::class, 'presences'])->name('presences');
+    Route::get('/effective', [GeneralRoutingController::class, 'effective'])->name('specific.effective.schedule');
     Route::get('/basics', [GeneralRoutingController::class, 'basics'])->name('daily.basic');
     Route::get('/basic/{id}', [GeneralRoutingController::class, 'basic'])->name('daily.basic.detail');
+    Route::get('/maintenances', [SpecificRoutingController::class, 'maintenances'])->name('specific.facility.maintenances');
     Route::get('/logistics', [DailySecurityRoutingController::class, 'logistics'])->name('logistics');
     Route::get('/deliveries', [DailySecurityRoutingController::class, 'deliveries'])->name('security.delivery');
     Route::get('/sales', [DailySecurityRoutingController::class, 'sales'])->name('sales');
     Route::get('/consumptions', [SpecificRoutingController::class, 'consumptions'])->name('specific.consumptions');
     Route::get('/healthchecks', [SpecificRoutingController::class, 'healthchecks'])->name('specific.healthchecks');
     Route::get('/waterqualities', [SpecificRoutingController::class, 'waterqualities'])->name('specific.waterqualities');
-    Route::get('/poolareas', [SpecificRoutingController::class, 'poolareas'])->name('specific.poolareas');
+    Route::get('/poolreports', [SpecificRoutingController::class, 'poolreport'])->name('specific.pool.report');
+    Route::get('/poolplan', [SpecificRoutingController::class, 'poolplan'])->name('specific.pool.plan');
     Route::get('/bookings', [SpecificRoutingController::class, 'bookings'])->name('specific.bookings');
-    Route::get('/incidents', [SpecificRoutingController::class, 'incidents'])->name('incidents');
+    Route::get('/booking/{id}', [SpecificRoutingController::class, 'bookings'])->name('specific.booking.detail');
     Route::get('/patrols', [DailySecurityRoutingController::class, 'patrols'])->name('daily.patrols');
     Route::get('/patrol/{basic}', [DailySecurityRoutingController::class, 'patrol'])->name('daily.patrol.create');
+    Route::get('/patrol/edit/{sheet}', [DailySecurityRoutingController::class, 'edit'])->name('daily.patrol.edit');
+    Route::get('/patrol/result/{id}', [DailySecurityRoutingController::class, 'patrolpreview'])->name('daily.patrol.preview');
+    Route::get('/incidents', [SpecificRoutingController::class, 'incidents'])->name('incidents');
     Route::get('/incident/{basic}', [SpecificRoutingController::class, 'incident'])->name('incident.create');
+    Route::get('/incident/edit/{sheet}', [SpecificRoutingController::class, 'incidentedit'])->name('incident.edit');
+    Route::get('/incident/result/{id}', [SpecificRoutingController::class, 'incident'])->name('incident.preview');
+    Route::get('/controls', [SpecificRoutingController::class, 'controls'])->name('daily.controls');
+    Route::get('/control/{basic}', [SpecificRoutingController::class, 'control'])->name('control.create');
+    Route::get('/control/edit/{sheet}', [SpecificRoutingController::class, 'controledit'])->name('control.edit');
+    Route::get('/control/result/{id}', [SpecificRoutingController::class, 'controls'])->name('control.preview');
     Route::get('/reschedule/{id}', [SpecificRoutingController::class, 'reschedule'])->name('reschedule.create');
     Route::get('/visitor', [SpecificRoutingController::class, 'visitor'])->name('security.visitor');
     Route::get('/notifications', [SpecificRoutingController::class, 'notification'])->name('specific.notification');
     Route::get('/mammalreport', [SpecificRoutingController::class, 'mamalreport'])->name('specific.mammal.report');
     Route::get('/diets', [SpecificRoutingController::class, 'diets'])->name('specific.diet');
     Route::get('/orders', [SpecificRoutingController::class, 'order'])->name('specific.purchase.order');
+    Route::get('/arrives', [SpecificRoutingController::class, 'arrives'])->name('specific.purchase.order.arrive');
     Route::get('/workorders', [SpecificRoutingController::class, 'workorders'])->name('specific.work.order');
-
+    Route::get('/openinggearcheck', [SpecificRoutingController::class, 'opening'])->name('daily.opening.gear.check');
+    Route::get('/openinggearcheck/{basic}', [SpecificRoutingController::class, 'openingcreate'])->name('daily.opening.gear.check.create');
+    Route::get('/openinggearcheck/edit/{sheet}', [SpecificRoutingController::class, 'openingedit'])->name('daily.opening.gear.check.edit');
+    Route::get('/openinggearcheck/result/{id}', [SpecificRoutingController::class, 'openingpreview'])->name('daily.opening.gear.check.preview');
+    Route::get('/closinggearcheck', [SpecificRoutingController::class, 'closing'])->name('daily.closing.gear.check');
+    Route::get('/closinggearcheck/{basic}', [SpecificRoutingController::class, 'closingcreate'])->name('daily.closing.gear.check.create');
+    Route::get('/closinggearcheck/edit/{sheet}', [SpecificRoutingController::class, 'closingedit'])->name('daily.closing.gear.check.edit');
+    Route::get('/closinggearcheck/preview/{id}', [SpecificRoutingController::class, 'closingpreview'])->name('daily.closing.gear.check.preview');
     Route::get('/schedule/{user}/{month}', [SpecificRoutingController::class, 'scheduleCreate'])->name('head.schedule.daily.create');
+    Route::get('/assignbookingawf/{basic}', [SpecificRoutingController::class, 'AssignBookingAWF'])->name('specific.assign.booking.awf.create');
+    Route::get('/assignbookingmm/{basic}', [SpecificRoutingController::class, 'AssignBookingMM'])->name('specific.assign.booking.mm.create');
 });
-
-// Route::middleware(['auth', 'verified'])->group(function () {
-
-//     Route::get('/schedule', [RoutingPriority3Controller::class, 'schedule'])->name('division.schedule');
-//     Route::get('/reschedule', [RoutingPriority3Controller::class, 'reschedule'])->name('division.reschedule');
-//     Route::get('/daily/patrol', [RoutingPriority3Controller::class, 'patrol'])->name('daily.patrol');
-//     Route::get('/reschedule/{user}', [RoutingPriority3Controller::class, 'rescheduleCreate'])->name('division.reschedule.create');
-
-//     Route::get('/schedule/{user}/{month}', [RoutingPriority3Controller::class, 'scheduleCreate'])->name('division.schedule.create');
-// });
 
 Route::middleware('auth')->group(function () {
     Route::get('/change-password', [ProfileController::class, 'changepassword'])->name('profile.changepassword');

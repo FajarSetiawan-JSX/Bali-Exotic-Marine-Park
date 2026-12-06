@@ -20,6 +20,7 @@ return new class extends Migration
                 table: 'work_times', indexName: 'division_work_times_work_time_id'
             );
             $table->boolean('work');
+            $table->boolean('active')->default(TRUE);
             $table->timestamps();
         });
     }

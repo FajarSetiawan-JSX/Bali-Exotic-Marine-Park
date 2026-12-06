@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['basic_information_id', 'diet_plan_approve_id', 'gelatin', 'selar', 'layang', 'total'])]
+#[Fillable(['basic_information_id', 'diet_plan_approve_id', 'gelatin', 'selar', 'layang'])]
 class DietPlanExecute extends Model
 {
     public function basic(): BelongsTo

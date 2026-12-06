@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\api\Specific;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Specific\GetBookingAssignmentResource;
 use App\Http\Resources\Specific\GetBookingResource;
 use App\Http\Resources\Specific\GetBookingsResource;
 use App\Models\Booking;
+use App\Models\BookingAssign;
+use App\Models\BookingOrder;
 use App\Models\Date;
+use App\Models\UserDivisionPosition;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +25,7 @@ class BookingController extends Controller
      */
     public function index(Request $request)
     {
-        $bookings = Booking::orderBy('created_at', 'desc')->orderBy('name', 'asc')->with(['guide', 'methode_booking', 'order.program.program', 'basic.templete.user']);
+        $bookings = Booking::orderBy('created_at', 'desc')->orderBy('name', 'asc')->with(['guide', 'methode_booking', 'order.program.program', 'basic.templete.user', 'order.assignawf']);
         if ($request->filled('search')) {
             $bookings = $bookings->where('name', 'like', '%' . $request->search . '%');
         }
@@ -119,17 +123,81 @@ class BookingController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function assign(Request $request, $booking)
     {
-        //
+        $order = BookingOrder::where('id', '=', $booking)->with('assign')->first();
+        if (!$order) {
+            return response()->json(['message' => 'Order not found!'], 404);
+        }
+        $user = Auth::user();
+        $division = $user->getdivision() ?? '';
+        $cek = BookingAssign::where('booking_order_id', '=', $order->id)->whereHas('position.divisionPosition.division', function ($query) use ($division) {
+            $query->where('name', '=', $division);
+        })->exists();
+        if ($cek) {
+            return response()->json(['message' => 'This order has been handled by a staff member.'], 409);
+        }
+        $valid = Validator::make($request->all(), [
+            'user' => 'required|exists:user_division_positions,id'
+        ], [
+            'required' => 'User is required.',
+            'exists' => 'User is not registered any division and position.'
+        ])->validate();
+        DB::beginTransaction();
+        try {
+            $order->assign()->create([
+                'user_division_position_id' => $valid['user']
+            ]);
+            $user->log()->create([
+                'log' => 'Assign staff to booking at ' . now()
+            ]);
+            DB::commit();
+            return response()->json(['message' => 'Success assign']);
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error([
+                'title' => 'Assign order',
+                'file' => 'Controller : api/Specific/BookingController.php',
+                'pesan' => $e->getMessage(),
+                'baris' => $e->getLine()
+            ]);
+            return response()->json(['message' => 'Server Error'], 500);
+        }
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function done($id)
     {
-        //
+        $booking = BookingAssign::where('id', '=', $id)->first();
+        if (!$booking) {
+            return response()->json(['message' => 'Booking Assign ID not found!'], 404);
+        }
+        if ($booking->done == TRUE) {
+            return response()->json(['message' => 'Booking Assign has already been marked as done!'], 409);
+        }
+        DB::beginTransaction();
+        try {
+            $user = Auth::user();
+            $booking->update([
+                'done' => TRUE
+            ]);
+            $user->log()->create([
+                'log' => 'Mark as done booking at ' . now()
+            ]);
+            DB::commit();
+            return response()->json(['message' => 'Success mark as done']);
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error([
+                'title' => 'Mark as done booking',
+                'file' => 'Controller : api/Specific/BookingController.php',
+                'pesan' => $e->getMessage(),
+                'baris' => $e->getLine()
+            ]);
+            return response()->json(['message' => 'Server Error'], 500);
+        }
     }
 
     /**
@@ -143,5 +211,15 @@ class BookingController extends Controller
         }
         $booking->delete();
         return response()->json(['message' => 'Success delete booking']);
+    }
+
+    public function task($user)
+    {
+        $booking = BookingAssign::whereHas('position', function ($query) use ($user) {
+            $query->where('user_id', '=', $user);
+        })->whereHas('order.booking', function ($q) {
+            $q->where('activity', '=', now()->format('Y-m-d'));
+        })->with(['order.booking.basic.templete.user', 'order.program', 'sales'])->paginate(10)->withQueryString();
+        return GetBookingAssignmentResource::collection($booking);
     }
 }

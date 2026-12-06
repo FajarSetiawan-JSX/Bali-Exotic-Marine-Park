@@ -55,7 +55,7 @@ async function create() {
             data.append('img', form.value.img);
         }
         await axios.post(route('specific.security.delivery.store'), data);
-        emit('success', form.value.type);
+        emit('success', form.value.type, form.value.sender, form.value.information, form.value.name);
     } catch (error) {
         if (error?.response?.status == 422) {
             err.value = error?.response?.data?.errors;

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['date_id', 'templete_id'])]
@@ -21,5 +22,9 @@ class Schedule extends Model
     public function absen(): HasOne
     {
         return $this->hasOne(Absen::class, 'schedule_id');
+    }
+    public function reschedule(): HasMany
+    {
+        return $this->hasMany(Reschedule::class, 'schedule_id');
     }
 }

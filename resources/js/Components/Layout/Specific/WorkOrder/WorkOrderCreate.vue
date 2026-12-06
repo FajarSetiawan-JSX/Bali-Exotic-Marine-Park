@@ -8,7 +8,7 @@ import { onMounted } from 'vue';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 
 const emit = defineEmits(['close', 'success']);
-const props = defineProps(['basic']);
+const props = defineProps(['basic', 'items']);
 const loading = ref(false);
 const fileInput = ref(null);
 const fileName = ref('');
@@ -18,6 +18,7 @@ const isImage = ref(false);
 const form = ref({
     basic: props?.basic?.id,
     item: '',
+    qty: '',
     status: '',
     remark: '',
     img: null,
@@ -48,12 +49,14 @@ async function create() {
         data.append('basic', form.value.basic);
         data.append('item', form.value.item);
         data.append('status', form.value.status);
+        data.append('qty', form.value.qty);
         data.append('remark', form.value.remark);
         if (form.value.img) {
             data.append('img', form.value.img);
         }
         await axios.post(route('specific.work.order.store'), data);
-        emit('success', form.value.type);
+        let item = props?.items?.find((item) => item.id === form.value.item);
+        emit('success', item?.name, form.value.qty, form.value.status);
     } catch (error) {
         if (error?.response?.status == 422) {
             err.value = error?.response?.data?.errors;
@@ -84,7 +87,12 @@ onMounted(()=>{
                         <label for="owner" class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">
                             Item
                         </label>
-                        <input type="text" name="" id="owner" v-model="form.item" placeholder="Helmet" class="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm md:text-base text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                        <select v-model="form.item" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm md:text-base text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <option value="" disabled selected>Select Item</option>
+                            <option v-for="item in props?.items" :key="item?.id" :value="item?.id">
+                                {{ item.name }}
+                            </option>
+                        </select>
                         <p v-if="err?.item" class="mt-1 text-xs text-red-500">{{ err.item[0] }}</p>
                     </div>
                     <div>
@@ -98,6 +106,13 @@ onMounted(()=>{
                             <option value="Penambahan">Penambahan</option>
                         </select>
                         <p v-if="err?.status" class="mt-1 text-xs text-red-500">{{ err.status[0] }}</p>
+                    </div>
+                    <div>
+                        <label for="qty" class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">
+                            Quantity
+                        </label>
+                        <input type="number" name="" min="0" id="qty" v-model="form.qty" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm md:text-base text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                        <p v-if="err?.qty" class="mt-1 text-xs text-red-500">{{ err?.qty[0] }}</p>
                     </div>
                     <div>
                         <label for="info" class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">

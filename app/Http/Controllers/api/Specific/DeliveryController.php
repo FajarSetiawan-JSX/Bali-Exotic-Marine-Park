@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class DeliveryController extends Controller
@@ -99,9 +100,35 @@ class DeliveryController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, $id)
     {
-        //
+        $data = Delivery::where('id', '=', $id)->first();
+        if(!$data){
+            return response()->json(['message' => 'Delivery ID not found!'], 404);
+        }
+        DB::beginTransaction();
+        try {
+            $data->update([
+                'status' => true,
+                'received_at' => now()
+            ]);
+            $data->load('basic.templete.user', 'basic.date');
+            $user = Auth::user();
+            $user->log()->create([
+                'log' => 'Update the delivery at ' . now()
+            ]);
+            DB::commit();
+            return new GetDeliveryResource($data);
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error([
+                'title' => 'Create new delivery',
+                'file' => 'Controller : api/Specific/DeliveryController.php',
+                'pesan' => $e->getMessage(),
+                'baris' => $e->getLine()
+            ]);
+            return response()->json(['message' => 'Server Error'], 500);
+        }
     }
 
     /**

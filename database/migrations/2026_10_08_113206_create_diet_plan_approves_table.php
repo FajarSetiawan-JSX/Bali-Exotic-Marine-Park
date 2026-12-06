@@ -21,6 +21,8 @@ return new class extends Migration
                 table: 'basic_information',
                 indexName: 'diet_plan_approves_basic_information_id'
             )->cascadeOnDelete();
+            $table->boolean('approve');
+            $table->boolean('revised')->nullable();
             $table->timestamps();
         });
     }

@@ -9,13 +9,14 @@ import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
-import { formatDateTime } from '@/Helper/FormatDateTime';
-import { useCounter } from '@/Helper/counter';
 import Create from '@/Components/Layout/Admin/Pool/Create.vue';
 import Delete from '@/Components/Layout/Admin/Pool/Delete.vue';
 import Update from '@/Components/Layout/Admin/Pool/Update.vue';
+import { useCounter } from '@/Helper/counter';
 
 const search = ref('');
+const props = defineProps(['total']);
+const counter = useCounter();
 const modalcreate = ref(false);
 const modalupdate = ref(false);
 const modaldelete = ref(false);
@@ -108,6 +109,7 @@ const handleClickOutside = () => {
 }
 onMounted(()=>{
     get();
+    counter.start(props?.total, 50)
     document.addEventListener('click', handleClickOutside);
 })
 onBeforeUnmount(() => {
@@ -152,7 +154,7 @@ onBeforeUnmount(() => {
                     <div>
                         <p class="text-sm text-slate-500">Total Pools</p>
                         <p class="flex items-baseline gap-2 text-3xl font-bold text-slate-900">
-                            00 <span class="text-sm font-normal text-slate-500">registered pools</span>
+                            {{ counter.count }} <span class="text-sm font-normal text-slate-500">registered pools</span>
                         </p>
                     </div>
                 </div>
@@ -240,7 +242,7 @@ onBeforeUnmount(() => {
                             <template v-else>
                                 <tr>
                                     <td colspan="6">
-                                        <p class="text-center font-primary tex-md text-red-500">No pool available</p>
+                                        <p class="text-center font-primary text-md text-red-500 my-5">No pool available</p>
                                     </td>
                                 </tr>
                             </template>

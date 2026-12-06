@@ -6,6 +6,7 @@ import axios from 'axios';
 import { eror } from '@/Helper/Toast';
 import FullScreenLoading from '@/Components/FullScreenLoading.vue';
 import LoadingPrimary from '../../LoadingPrimary.vue';
+import { computed } from 'vue';
 
 const emit = defineEmits(['close', 'success']);
 const props = defineProps(['mamals', 'diet']);
@@ -16,7 +17,6 @@ const form = ref({
     gelatin: '',
     selar: '',
     layang: '',
-    total: ''
 });
 const err = ref({});
 async function create() {
@@ -34,6 +34,9 @@ async function create() {
         loading.value = false;
     }
 }
+const total = computed(()=>{
+    return parseFloat(form.value.gelatin || 0) + parseFloat(form.value.selar || 0) + parseFloat(form.value.layang || 0);
+})
 onMounted(()=>{
     form.value.mamal = props?.diet?.mamal_id;
     form.value.gelatin = props?.diet?.gelatin;
@@ -65,34 +68,34 @@ onMounted(()=>{
 
             <form @submit.prevent="create" class="flex flex-1 flex-col overflow-hidden font-second">
                 <div class="flex-1 overflow-y-auto max-h-80 p-6 space-y-2 overflow-y-scroll">
-                    <div class="col-span-2">
-                        <label for="name" class="block text-sm font-medium text-slate-700">Mammal Name</label>
-                        <select name="" id="name" v-model="form.mamal" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                            <option selected disabled value="">Select Mamal</option>
-                            <option v-for="mamal in props?.mamals" :value="mamal?.id">{{ mamal?.name }}</option>
-                        </select>
-                        <p v-if="err.mamal" class="mt-2 text-red-500 text-xs">{{ err.mamal[0] }}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-slate-700">Mammal Name</label>
+                            <select name="" id="name" v-model="form.mamal" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                                <option selected disabled value="">Select Mamal</option>
+                                <option v-for="mamal in props?.mamals" :value="mamal?.id">{{ mamal?.name }}</option>
+                            </select>
+                            <p v-if="err.mamal" class="mt-2 text-red-500 text-xs">{{ err.mamal[0] }}</p>
+                        </div>
+                        <div>
+                            <label for="gelatin" class="block text-sm font-medium text-slate-700">Gelatin</label>
+                            <input v-model="form.gelatin" type="number" name="gelatin" id="gelatin" placeholder="Gelatin" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.gelatin" class="mt-2 text-red-500 text-xs">{{ err.gelatin[0] }}</p>
+                        </div>
                     </div>
-                    <div class="col-span-2">
-                        <label for="gelatin" class="block text-sm font-medium text-slate-700">Gelatin</label>
-                        <input v-model="form.gelatin" type="number" name="gelatin" id="gelatin" placeholder="Gelatin" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.gelatin" class="mt-2 text-red-500 text-xs">{{ err.gelatin[0] }}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="selar" class="block text-sm font-medium text-slate-700">Selar</label>
+                            <input v-model="form.selar" type="text" name="selar" id="selar" placeholder="Selar" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.selar" class="mt-2 text-red-500 text-xs">{{ err.selar[0] }}</p>
+                        </div>
+                        <div>
+                            <label for="layang" class="block text-sm font-medium text-slate-700">Layang</label>
+                            <input v-model="form.layang" type="text" name="layang" id="layang" placeholder="Layang" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                            <p v-if="err.layang" class="mt-2 text-red-500 text-xs">{{ err.layang[0] }}</p>
+                        </div>
                     </div>
-                    <div class="col-span-2">
-                        <label for="selar" class="block text-sm font-medium text-slate-700">Selar</label>
-                        <input v-model="form.selar" type="text" name="selar" id="selar" placeholder="Selar" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.selar" class="mt-2 text-red-500 text-xs">{{ err.selar[0] }}</p>
-                    </div>
-                    <div class="col-span-2">
-                        <label for="layang" class="block text-sm font-medium text-slate-700">Layang</label>
-                        <input v-model="form.layang" type="text" name="layang" id="layang" placeholder="Layang" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.layang" class="mt-2 text-red-500 text-xs">{{ err.layang[0] }}</p>
-                    </div>
-                    <div class="col-span-2">
-                        <label for="total" class="block text-sm font-medium text-slate-700">Total</label>
-                        <input v-model="form.total" type="number" name="total" id="total" placeholder="Total" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                        <p v-if="err.total" class="mt-2 text-red-500 text-xs">{{ err.total[0] }}</p>
-                    </div>
+                    <label for="total" class="block text-sm font-medium text-slate-700 col-span-2">Total : {{ total }}</label>
                 </div>
                 <footer class="flex flex-col gap-2 border-t border-slate-200 px-5 md:px-6 py-4">
                     <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm md:text-base font-semibold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-600">

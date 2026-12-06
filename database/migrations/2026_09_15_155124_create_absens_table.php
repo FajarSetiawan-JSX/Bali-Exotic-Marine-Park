@@ -16,8 +16,11 @@ return new class extends Migration
             $table->foreignId('schedule_id')->constrained(
                 table: 'schedules',
                 indexName: 'absens_schedule_id'
-            );
-            $table->enum('reason', ['sakit', 'izin', 'cuti', 'off tanpa izin']);
+            )->cascadeOnDelete();
+            $table->foreignId('reason_id')->constrained(
+                table: 'reasons',
+                indexName: 'absens_reason_id'
+            )->cascadeOnDelete();
             $table->text('information', 255)->nullable();
             $table->text('img')->nullable();
             $table->timestamps();

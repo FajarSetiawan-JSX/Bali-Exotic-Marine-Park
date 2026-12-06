@@ -44,6 +44,7 @@ class MonthController extends Controller
         ])->validate();
         DB::beginTransaction();
         try {
+            $user = Auth::user();
             $month = Month::create([
                 'month' => $valid['month']
             ]);
@@ -53,6 +54,9 @@ class MonthController extends Controller
                     'date' => Carbon::create($periode->year, $periode->month, $i)->toDateString(),
                 ]);
             }
+            $user->log()->create([
+                'log' => 'Opening the schedule for the month of ' . $month->month
+            ]);
             DB::commit();
             return response()->json(['month' => $month]);
         } catch (Exception $e) {

@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
         $level = null;
         $division = null;
         $position = null;
+        $supervisor = null;
+        $role = null;
         $web = [];
         $api = [];
 
@@ -43,6 +45,8 @@ class HandleInertiaRequests extends Middleware
             $level = $user->getlevel();
             $division = $user->getdivision();
             $position = $user->getposition();
+            $role = $user->getrole() ?? null;
+            $supervisor = $user->getsupervisor() ?? null;
             $web = $user->getpermissionweb($position) ?? [];
             $api = $user->getpermissionapi($position) ?? [];
         }
@@ -53,6 +57,8 @@ class HandleInertiaRequests extends Middleware
                 'level' => $level,
                 'division' => $division,
                 'position' => $position,
+                'role' => $role,
+                'supervisor' => $supervisor,
                 'web' => $web,
                 'api' => $api,
                 //shere route melalui inertia

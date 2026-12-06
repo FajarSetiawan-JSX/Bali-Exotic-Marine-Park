@@ -26,7 +26,6 @@ const uploadPhoto = async (e) => {
             }
         });
         succes('Sucess', 'Success upload!');
-        //eror('Error', 'failed upload!');
     }catch(error){
         Swal.fire({
             title: 'Error!',
@@ -53,7 +52,7 @@ const uploadPhoto = async (e) => {
             <label
                 for="profile"
                 class="w-24 h-24 rounded-lg bg-cover bg-center cursor-pointer block ring-2 ring-white"
-                :style="{ backgroundImage: `url(${props?.user?.profile ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(props.user?.name)}&background=7DD3FC&color=fff`})`}"
+                :style="{ backgroundImage: `url(storage/${props?.user?.profile ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(props.user?.name)}&background=7DD3FC&color=fff`})`}"
             />
             <div class="mx-5 grid grid-cols-1 gap-y-1.5">
                 <h2 class="font-semibold">

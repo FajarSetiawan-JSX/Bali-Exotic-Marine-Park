@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { Line } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, LineElement, PointElement, CategoryScale, LinearScale } from 'chart.js'
-import { ArrowLeft, SquarePen, Trash } from "lucide-vue-next";
+import { ArrowLeft, SquarePen, Trash, Layers, Tag, Sparkles, ArrowUpRight  } from "lucide-vue-next";
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { onMounted } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
@@ -15,6 +15,7 @@ import Create from '@/Components/Layout/Admin/ProgramAvailable/Create.vue';
 import Update from '@/Components/Layout/Admin/ProgramAvailable/Update.vue';
 import Delete from '@/Components/Layout/Admin/ProgramAvailable/Delete.vue';
 import { formatRupiah } from '@/Helper/Rupiah';
+import Menu from '@/Components/Menu.vue';
 
 const props = defineProps(['programs']);
 const search = ref('');
@@ -157,12 +158,43 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Head title="Program Available" />
+    <Head title="Program" />
     <AuthenticatedLayout>
         <template #header>
-            <h1 class="font-semibold">Program Available on Booking</h1>
+            <h1 class="font-semibold">Program</h1>
         </template>
-        <section class="grid grid-cols-1 gap-5 md:grid-cols-3 lg:grid-cols-5 font-second">
+
+        <section>
+            <div class="rounded-3xl border border-slate-700/50 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4 shadow-xl sm:p-6 font-second">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="grid size-12 place-items-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-400">
+                            <Layers class="size-6" />
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="rounded-full border border-cyan-400/40 bg-cyan-400/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cyan-400">Core Reference</span>
+                                <span class="text-xs text-slate-400 sm:text-sm">{{ props?.programs?.length }} Registered Programs</span>
+                            </div>
+                            <h3 class="mt-1 text-base font-bold text-white sm:text-lg">Core Programs Overview</h3>
+                        </div>
+                    </div>
+                    <Menu :href="route('super.admin.program')" class="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 active:scale-95">
+                        View & Manage Core Programs <ArrowUpRight class="size-4" />
+                    </Menu>
+                </div>
+
+                <div v-if="programs?.length > 0" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div v-for="(p, index) in programs" data-aos="zoom-in" :data-aos-delay="index * 100" data-aos-offset="0" class="rounded-xl border border-slate-700/50 bg-slate-800/60 p-4">
+                        <div class="flex items-center justify-between text-xs text-slate-400 sm:text-sm">Program #{{ index + 1 }} <span class="size-2 rounded-full bg-emerald-400" /></div>
+                        <p class="mt-2 text-base font-bold text-white">{{ p?.name }}</p>
+                        <p v-if="p?.decription" class="mt-1 flex items-center gap-1.5 text-xs text-slate-400"><Tag class="size-3.5 text-cyan-400" /> {{ p?.decription }}</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 gap-5 md:grid-cols-3 lg:grid-cols-5 font-second my-5">
             <div class="md:col-span-2 lg:col-span-4 p-2 max-h-80 bg-white rounded-lg shadow-md">
                 <Line :data="chartData" :options="chartOption" />
             </div>

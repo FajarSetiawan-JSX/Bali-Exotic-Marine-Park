@@ -17,10 +17,14 @@ return new class extends Migration
                 table: 'basic_information',
                 indexName: 'pool_plans_basic_information_id'
             )->cascadeOnDelete();
+            $table->foreignId('pool_id')->constrained(
+                table: 'pools',
+                indexName: 'pool_plans_pool_id'
+            )->cascadeOnDelete();
             $table->decimal('chlorine', 15, 2);
             $table->decimal('sodaAsh', 15, 2);
             $table->decimal('hcl', 15, 2);
-            $table->string('additional', 200)->nullable();
+            $table->text('additional')->nullable();
             $table->timestamps();
         });
     }

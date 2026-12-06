@@ -35,9 +35,8 @@ async function get(page = 1) {
                 search: search.value
             }
         })
-        console.log(response?.data);
-        pagination.value = response?.data?.meta;
-        positions.value = response?.data?.data;
+        pagination.value = response?.data?.meta ?? {};
+        positions.value = response?.data?.data ?? [];
     }catch(error){
         eror(error?.response?.status, error?.response?.data?.message);
     }finally{
@@ -116,12 +115,12 @@ onMounted(()=>{
 
         <header class="flex justify-between mb-5">
             <div class="max-w-max">
-                <h3 class="text-slate-400 text-sm font-second">Division <span class="text-thrid-admin">> {{ props?.division?.name }}</span></h3>
-                <h4 class="text-black font-semibold font-second my-1.5 text-xl">Available positions</h4>
-                <h5 class="text-slate-500 text-sm font-second">Manage organizational units and member distribution.</h5>
+                <h3 data-aos="flip-up" data-aos-offset="0" class="text-slate-400 text-sm font-second">Division <span class="text-thrid-admin">> {{ props?.division?.name }}</span></h3>
+                <h4 data-aos="flip-up" data-aos-offset="0" datadata-aos-delay="100" class="text-black font-semibold font-second my-1.5 text-xl">Available positions</h4>
+                <h5 data-aos="flip-up" data-aos-offset="0" datadata-aos-delay="200" class="text-slate-500 text-sm font-second">Manage organizational units and member distribution.</h5>
             </div>
             <div class="max-w-max">
-                <button type="button" @click="modalcreate = true" class="flex items-center justify-center text-white bg-thrid-admin hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2 gap-x-1.5 active:scale-95 transition-all duration-100">
+                <button data-aos="zoom-in" data-aos-offset="0" type="button" @click="modalcreate = true" class="flex items-center justify-center text-white bg-thrid-admin hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2 gap-x-1.5 active:scale-95 transition-all duration-100">
                     <svg width="18px" height="18px" viewBox="0 0 24 24" id="plus" data-name="Flat Color" xmlns="http://www.w3.org/2000/svg" class="icon flat-color fill-current"><path id="primary" d="M12,20a1,1,0,0,1-1-1V13H5a1,1,0,0,1,0-2h6V5a1,1,0,0,1,2,0v6h6a1,1,0,0,1,0,2H13v6A1,1,0,0,1,12,20Z"></path></svg>
                     <p>
                         Add New Position
@@ -129,14 +128,8 @@ onMounted(()=>{
                 </button>
             </div>
         </header>
-        
-        <section class="my-3.5 md:my-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5 sm:gap-3 md:gap-5">
-                
-            </div>
-        </section>
 
-        <div class="flex items-center justify-end bg-white p-3 my-5 border-1 border-slate-200">
+        <div data-aos="flip-up" data-aos-offset="0" datadata-aos-delay="300" class="flex items-center justify-end bg-white p-3 my-5 border-1 border-slate-200">
             <SearchLoad v-model="search" />
         </div>
         

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['division_id', 'work_time_id', 'work'])]
+#[Fillable(['division_id', 'work_time_id', 'work', 'active'])]
 class DivisionWorkTime extends Model
 {
     public function division(): BelongsTo

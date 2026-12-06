@@ -21,9 +21,9 @@ return new class extends Migration
                 table: 'users',
                 indexName: 'work_orders_spv_id'
             );
-            $table->string('item');
             $table->enum('status', ['Ganti', 'Maintenance', 'Penambahan']);
             $table->enum('confirm', ['confirmed', 'reject', 'waiting'])->default('waiting');
+            $table->date('confirm_at')->nullable();
             $table->text('remark')->nullable();
             $table->text('img')->nullable();
             $table->timestamps();

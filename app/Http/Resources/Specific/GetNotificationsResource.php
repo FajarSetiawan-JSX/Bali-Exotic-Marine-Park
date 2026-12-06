@@ -20,11 +20,18 @@ class GetNotificationsResource extends JsonResource
             'id' => $this->id,
             'name' => $this->user->user->name,
             'avatar' => $this->user->user->profile,
-            'position' => $this->user->divisionPosition->name,
+            'position' => $this->user->divisionPosition->name ?? 'The author is not registered any division',
             'notification' => $this->notification,
             'img' => $this->img,
             'date' => $this->created_at,
-            'privillage' => $this->user->user->id == $user->id ? true : false
+            'privillage' => $this->user->user->id == $user->id ? true : false,
+            'target' => $this->target->map(function ($q) {
+                return [
+                    'id' => $q->id,
+                    'division_position_id' => $q->division_position_id,
+                    'position' => $q->target->name
+                ];
+            })
         ];
     }
 }

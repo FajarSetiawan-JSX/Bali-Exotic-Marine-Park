@@ -14,6 +14,7 @@ import Create from '@/Components/Layout/Admin/Program/Create.vue';
 import Update from '@/Components/Layout/Admin/Program/Update.vue';
 import Delete from '@/Components/Layout/Admin/Program/Delete.vue';
 import { useCounter } from '@/Helper/counter';
+import Menu from '@/Components/Menu.vue';
 
 const counttotal = useCounter();
 const props = defineProps(['total']);
@@ -79,18 +80,18 @@ function handlecloseupdate(){
 function handlesuccesscreate(data){
     modalcreate.value = false;
     programs.value.unshift(data);
-    succes('Success', 'The new program was successfully added.')
+    succes('Success', 'The new program core was successfully added.')
     get()
 }
 function handlesuccessupdate(){
     modalupdate.value = false;
-    succes('Success', 'program has been successfully updated.')
+    succes('Success', 'Program core has been successfully updated.')
     record.value = {}
     get()
 }
 function handlesuccessdelete(){
     modaldelete.value = false;
-    succes('Success', 'program has been successfully updated.')
+    succes('Success', 'Program core has been successfully updated.')
     record.value = {}
     get()
 }
@@ -119,17 +120,29 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Head title="Program" />
+    <Head title="Program core" />
     <AuthenticatedLayout>
         <template #header>
-            <h1 class="font-semibold">Program</h1>
+            <h1 class="font-semibold">Program Core</h1>
         </template>
 
         <section>
-             <div class="w-full mx-auto rounded-2xl bg-[#0b1120] p-5 sm:p-8 font-second">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <Menu :href="route('super.admin.program.category')" class="flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 sm:text-sm active:scale-95">
+                    <ArrowLeft class="size-4" /> Back to Program
+                </Menu>
+                <nav class="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 sm:text-sm">
+                    <span class="hover:text-slate-700">Programs</span> <span>/</span>
+                    <span class="font-medium text-slate-900">Program Core</span>
+                </nav>
+            </div>
+        </section>
+
+        <section>
+             <div class="w-full mx-auto rounded-2xl bg-[#0b1120] p-5 sm:p-8 font-second my-5">
                 <span data-aos="flip-up" class="inline-flex items-center gap-2 rounded-full bg-cyan-400/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-cyan-300">
                     <span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-                    MANAGEMENT PROGRAM
+                    MANAGEMENT PROGRAM CORE
                 </span>
 
                 <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -138,7 +151,7 @@ onBeforeUnmount(() => {
                             <Box class="h-5 w-5 text-cyan-300" />
                         </div>
                         <div>
-                            <h1 data-aos="flip-up" class="text-2xl sm:text-3xl font-bold text-white">PROGRAM</h1>
+                            <h1 data-aos="flip-up" class="text-2xl sm:text-3xl font-bold text-white">PROGRAM CORE</h1>
                             <p class="mt-2 max-w-md text-sm sm:text-md text-slate-400 leading-relaxed">
                                 This page lists all booking methode available in the system and manages access based on user scope to ensure security and navigation relevance.
                             </p>
@@ -147,7 +160,7 @@ onBeforeUnmount(() => {
                     <div class="text-white flex items-center justify-center">
                         <div>
                             <h1 class="text-5xl font-semibold text-center">{{ counttotal.count }}</h1>
-                            <p class="text-xs text-slate-300">PROGRAM</p>
+                            <p class="text-xs text-slate-300">PROGRAM CORE</p>
                         </div>
                     </div>
                 </div>
@@ -173,7 +186,7 @@ onBeforeUnmount(() => {
                     <button type="button" @click="modalcreate = true" class="flex items-center justify-center text-white bg-thrid-admin hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2 gap-x-1.5 active:scale-95 transition-all duration-100">
                         <svg width="18px" height="18px" viewBox="0 0 24 24" id="plus" data-name="Flat Color" xmlns="http://www.w3.org/2000/svg" class="icon flat-color fill-current"><path id="primary" d="M12,20a1,1,0,0,1-1-1V13H5a1,1,0,0,1,0-2h6V5a1,1,0,0,1,2,0v6h6a1,1,0,0,1,0,2H13v6A1,1,0,0,1,12,20Z"></path></svg>
                         <p>
-                            Add Program
+                            Add Program Core
                         </p>
                     </button>
                 </div>
@@ -236,7 +249,7 @@ onBeforeUnmount(() => {
                             <template v-else>
                                 <tr>
                                     <td colspan="5">
-                                        <p class="text-center font-primary tex-md text-red-500">No program available</p>
+                                        <p class="text-center font-primary tex-md text-red-500">No program core available</p>
                                     </td>
                                 </tr>
                             </template>
@@ -247,7 +260,7 @@ onBeforeUnmount(() => {
         </section>
         
         <section class="mt-6">
-            <PaginationNumber :pagination="pagination" :name="'Programs'" @next="next" @page="page" @prev="prev" />
+            <PaginationNumber :pagination="pagination" :name="'Program cores'" @next="next" @page="page" @prev="prev" />
         </section>
         <Create v-if="modalcreate" @close="modalcreate = false" @success="handlesuccesscreate" />
         <Update v-if="modalupdate" @close="handlecloseupdate" @success="handlesuccessupdate" :data="record" />

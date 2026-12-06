@@ -107,7 +107,6 @@ class MamalController extends Controller
             if ($request->hasFile('img')) {
                 $img = $request->file('img')->store('mamal', 'public');
             }
-            $data = Mamals::where('id', '=', $id)->first();
             $data->update([
                 'name' => $valid['name'],
                 'slug' => Str::slug($valid['name']),

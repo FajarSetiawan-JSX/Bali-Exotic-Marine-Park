@@ -8,19 +8,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['division_id', 'question', 'type', 'part'])]
+#[Fillable(['area_id', 'division_report_id', 'reference_question_id', 'question', 'type', 'case', 'required_answer'])]
 class Question extends Model
 {
-    public function division(): BelongsTo
+    public function answer(): HasMany
     {
-        return $this->belongsTo(Division::class, 'division_id');
+        return $this->hasMany(Answer::class, 'question_id');
     }
-    public function section(): HasOne
+    public function area(): BelongsTo
     {
-        return $this->hasOne(SectionQuestion::class, 'question_id');
+        return $this->belongsTo(Area::class, 'area_id');
     }
-    public function patrol(): HasMany
+    public function report(): BelongsTo
     {
-        return $this->hasMany(PatrolQuestion::class, 'question_id');
+        return $this->belongsTo(DivisionReport::class, 'division_report_id');
+    }
+    public function child(): HasOne
+    {
+        return $this->hasOne(Question::class, 'reference_question_id');
+    }
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Question::class, 'reference_question_id');
     }
 }

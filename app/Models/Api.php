@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['methode_id', 'name', 'slug', 'route', 'url', 'description'])]
+#[Fillable(['methode_id', 'name', 'slug', 'route', 'url', 'scope', 'description'])]
 class Api extends Model
 {
     public function methode(): BelongsTo

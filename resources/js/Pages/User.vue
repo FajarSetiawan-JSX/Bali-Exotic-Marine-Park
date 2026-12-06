@@ -3,33 +3,19 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { Doughnut } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement } from 'chart.js'
-import { onMounted, ref, computed, watch, onUnmounted } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { clearfloor } from '@/Helper/ClearComa';
-import vSelect from 'vue-select';
-import 'vue-select/dist/vue-select.css';
-import axios from 'axios';
 import { eror, succes } from '@/Helper/Toast';
 import Create from '@/Components/Layout/Admin/Users/Create.vue';
 import SearchAnimation from '@/Components/SearchAnimation.vue';
 import { Cloud, ArrowLeft } from 'lucide-vue-next';
-import PaginationNumber from '@/Components/PaginationNumber.vue';
-import SearchLoad from '@/Components/SearchLoad.vue';
-import Card from '@/Components/Layout/Admin/Users/Card.vue';
-import LoadingCard from '@/Components/LoadingCard.vue';
-import Update from '@/Components/Layout/Admin/Users/Update.vue';
-import SelectDownload from '@/Components/Layout/Admin/Users/SelectDownload.vue';
+import TableUser from '@/Components/Layout/Admin/Users/TableUser.vue';
 
 const props = defineProps(['divisions', 'users', 'online', 'positions']);
-const filterdivision = ref('');
-const search = ref('');
-const datas = ref([]);
-const loading = ref(false);
-const pagination = ref({});
+
 const users = ref(0);
 const result = ref(0);
 const modalcreate = ref(false);
-const modalupdate = ref(false);
-const person = ref({});
 const persen = computed(()=>{
     let persen = (props.online/props.users) * 100;
     return clearfloor(persen);
@@ -75,90 +61,16 @@ const chartOption = {
         }
     }
 }
-async function getusers(page = 1) {
-    try{
-        loading.value = true;
-        const response = await axios.get(route('user.index'),{
-            params: {
-                page: page,
-                search: search.value,
-                filter: filterdivision.value
-            }
-        });
-        datas.value = response?.data?.data ?? [];
-        pagination.value = response?.data?.meta ?? {};
-        console.log(datas.value);
-    }catch(error){
-        eror(error?.response?.status, error?.response?.data?.message);
-    }finally{
-        loading.value = false;
-    }
-}
-function next(page){
-    if(page){
-        getusers(page)
-    }
-}
-function page(page){
-    if(page){
-        getusers(page)
-    }
-}
-function prev(page){
-    if(page){
-        getusers(page)
-    }
-}
-//function handle komponen
-function handlepagination(value){
-    if(value){
-        getusers(value);
-    }
-}
-
-function handlesearching(value){
-    search.value = value;
-    getusers();
-}
 
 //FUNCTION EMIT CRUD
 function handlesuccescreate(){
     modalcreate.value = false;
     succes('Success', 'New user successfully added.');
-    getusers();
+    //getusers();
 }
-function handleopenupdate(data){
-    if(data){
-        person.value = data;
-        modalupdate.value = true;
-    }
-}
-function handlecloseupdate(){
-    modalupdate.value = false;
-    person.value = {}
-}
-function handlesuccessupdate(){
-    modalupdate.value = false;
-    succes('Success', `${person.value.name} data has been successfully updated.`);
-    person.value = {};
-    getusers();
-}
-watch(() => filterdivision.value, (newfilter) => {
-    if(newfilter != ''){
-        return getusers();
-    };
-    return getusers();
-});
-
-watch(() => search.value, (newfilter) => {
-    setTimeout(() => {
-        getusers();
-    }, 500);
-}, {immediate:true});
 
 onMounted(async () => {
     const backgroundColor = props.divisions.map(() => colors[Math.floor(Math.random() * colors.length)])
-    getusers();
     setTimeout(() => {
     chartData.value = {
       labels: props?.divisions?.map((division) => division.nama),
@@ -250,50 +162,9 @@ onMounted(async () => {
             </div>
         </main>
 
-        <div class="lg:mx-5 flex items-center md:justify-between justify-end bg-white p-3 my-5 border-1 border-slate-200">
-            <SearchLoad v-model="search" class="w-sm hidden md:block" />
-            <div class="flex items-center justify-start gap-x-2">
-                <vSelect v-model="filterdivision" :options="props.divisions" label="nama" class="division-select" placeholder="All Division" />
-                <SelectDownload />
-            </div>
-        </div>
-        <template v-if="!loading">
-            <template v-if="datas.length > 0">
-                <div class="px-4 lg:px-5 w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 my-5">
-                    <Card v-for="data in datas" :key="data.id" :user="data" @update="handleopenupdate" />
-                </div>
-            </template>
-            <template v-else>
-                <div class="relative min-h-[340px] mx-4 lg:mx-5 overflow-hidden border-y border-white/5 bg-[#0a0a0a] flex flex-col items-center justify-center text-center my-5 rounded-2xl">
-                    <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.025),transparent_55%)]"/>
-                    <div class="relative z-10 flex flex-col items-center">
-                        <div class="w-12 h-12 rounded-xl bg-[#292929] flex items-center justify-center mb-6">
-                            <Cloud class="w-7 h-7 text-white" :stroke-width="2" />
-                        </div>
-                        <h3 class="text-xl font-semibold text-white">
-                            Empty
-                        </h3>
-                        <p class="mt-3 text-[17px] text-gray-400">
-                            User data is currently unavailable.
-                        </p>
-                        <button type="button" class="mt-7 px-4 py-2 rounded-xl border border-white/15 text-white font-semibold hover:bg-white/5 active:scale-95 duration-300 transition-all">
-                            Add user
-                        </button>
-                    </div>
-                </div>
-            </template>
-        </template>
-        <template v-else>
-            <div class="px-4 lg:px-5 w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 my-5">
-                <LoadingCard />
-                <LoadingCard />
-                <LoadingCard />
-            </div>
-        </template>
-        <PaginationNumber :pagination="pagination" :name="'Users'" @next="next" @page="page" @prev="prev" />
+        <TableUser :divisions="props?.divisions" :positions="props?.positions" :users="props?.users" />
 
         <Create v-if="modalcreate" :divisions="props?.divisions" :positions="props?.positions" @close="modalcreate = false" @success="handlesuccescreate" />
-        <Update v-if="modalupdate" :divisions="props?.divisions" :positions="props?.positions" @close="handlecloseupdate" @success="handlesuccessupdate" :user="person" />
     </AuthenticatedLayout>
 </template>
 

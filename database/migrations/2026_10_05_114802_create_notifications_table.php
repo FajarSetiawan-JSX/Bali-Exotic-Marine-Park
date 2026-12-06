@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_division_position_id')->constrained(
+            $table->foreignId('user_division_position_id')->nullable()->constrained(
                 table: 'user_division_positions',
                 indexName: 'notification_user_division_position_id'
             );

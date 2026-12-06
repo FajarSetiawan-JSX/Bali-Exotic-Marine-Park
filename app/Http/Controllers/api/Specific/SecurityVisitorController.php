@@ -42,7 +42,9 @@ class SecurityVisitorController extends Controller
     {
         $valid = Validator::make($request->all(), [
             'basic' => 'required|exists:basic_information,id',
-            'name' => 'required|string',
+            'name' => 'nullable|string|required_if:type,vendor|required_if:type,guide|required_if:type,personal',
+            'supplier' => 'nullable|required_if:type,supplier|exists:suppliers,id',
+            'booking' => 'nullable|required_if:type,guest|exists:bookings,id',
             'type' => 'required',
             'time' => 'required|date_format:H:i',
             'total' => 'nullable|numeric',
@@ -64,17 +66,29 @@ class SecurityVisitorController extends Controller
             if ($request->hasFile('img')) {
                 $path = $request->file('img')->store('visitor', 'public');
             }
-            Visitor::create([
+            $data = Visitor::create([
                 'basic_information_id' => $valid['basic'],
-                'name' => $valid['name'],
                 'category' => $valid['type'],
                 'time' => $valid['time'],
                 'count' => $valid['total'],
                 'information' => $valid['information'],
                 'img' => $path
             ]);
+            if ($valid['type'] == 'supplier') {
+                $data->supplier()->create([
+                    'supplier_id' => $valid['supplier']
+                ]);
+            } elseif ($valid['type'] == 'booking') {
+                $data->booking()->create([
+                    'booking_id' => $valid['booking']
+                ]);
+            } else {
+                $data->update([
+                    'name' => $valid['name']
+                ]);
+            }
             $user->log()->create([
-                'log' => 'create new daily visitor report at ' . $valid['time']
+                'log' => 'create new daily visitor report at ' . now()->format('d-m-Y')
             ]);
             DB::commit();
             return response()->json(['message' => 'Successs']);

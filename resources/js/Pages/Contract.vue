@@ -1,19 +1,18 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
-import { onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
 import { eror, succes } from '@/Helper/Toast';
 import Create from '@/Components/Layout/Admin/Contract/Create.vue';
 import SearchAnimation from '@/Components/SearchAnimation.vue';
-import { ArrowLeft } from 'lucide-vue-next';
+import { ArrowLeft, SquarePen, Trash } from 'lucide-vue-next';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
-import Card from '@/Components/Layout/Admin/Contract/Card.vue';
-import LoadingCard from '@/Components/LoadingCard.vue';
 import Update from '@/Components/Layout/Admin/Contract/Update.vue';
 import Delete from '@/Components/Layout/Admin/Contract/Delete.vue';
+import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 ChartJS.register( Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale )
 const colors = [
     "#ef4444", // merah
@@ -37,6 +36,7 @@ const search = ref('');
 const contracts = ref([]);
 const loading = ref(false);
 const pagination = ref({});
+const openMenu = ref(null);
 const modalcreate = ref(false);
 const modalupdate = ref(false);
 const modaldelete = ref(false);
@@ -167,6 +167,15 @@ function handlesuccessdelete(){
     record.value = {};
     get();
 }
+function toggleMenu(id) {
+    openMenu.value = openMenu.value === id ? null : id;
+}
+function closeMenu() {
+    openMenu.value = null;
+}
+const handleClickOutside = () => {
+    closeMenu()
+}
 watch(() => search.value, (newfilter) => {
     setTimeout(() => {
         get();
@@ -182,6 +191,10 @@ onMounted(()=>{
         }
         ]
     }
+    document.addEventListener('click', handleClickOutside);
+})
+onBeforeUnmount(() => {
+    document.removeEventListener('click', handleClickOutside);
 })
 </script>
 
@@ -235,8 +248,8 @@ onMounted(()=>{
             </div>
         </header>
 
-        <section>
-            <div class="flex items-center justify-between flex-wrap bg-white shadow-sm p-3 rounded-lg">
+        <section class="my-3.5 relative overflow-visible">
+            <div class="flex items-center justify-between flex-wrap bg-white p-3 rounded-t-lg">
                 <div class="flex items-center justify-start gap-x-3">
                     <SearchAnimation placeholder="Search name" v-model="search">
                         <template #search>
@@ -250,34 +263,78 @@ onMounted(()=>{
                         </template>
                     </SearchAnimation>
                 </div>
-                <div>
-                    <button type="button" @click="modalcreate = true" class="flex items-center justify-center text-white bg-thrid-admin hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2 gap-x-1.5 active:scale-95 transition-all duration-100">
-                        <svg width="18px" height="18px" viewBox="0 0 24 24" id="plus" data-name="Flat Color" xmlns="http://www.w3.org/2000/svg" class="icon flat-color fill-current"><path id="primary" d="M12,20a1,1,0,0,1-1-1V13H5a1,1,0,0,1,0-2h6V5a1,1,0,0,1,2,0v6h6a1,1,0,0,1,0,2H13v6A1,1,0,0,1,12,20Z"></path></svg>
-                        <p>
-                            Add Contract
-                        </p>
-                    </button>
-                </div>
+                <button type="button" @click="modalcreate = true" class="flex items-center justify-center text-white bg-thrid-admin hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2 gap-x-1.5 active:scale-95 transition-all duration-100">
+                    <svg width="18px" height="18px" viewBox="0 0 24 24" id="plus" data-name="Flat Color" xmlns="http://www.w3.org/2000/svg" class="icon flat-color fill-current"><path id="primary" d="M12,20a1,1,0,0,1-1-1V13H5a1,1,0,0,1,0-2h6V5a1,1,0,0,1,2,0v6h6a1,1,0,0,1,0,2H13v6A1,1,0,0,1,12,20Z"></path></svg>
+                    <p>
+                        Add Contract
+                    </p>
+                </button>
             </div>
-        </section>
-
-        <section class="my-5">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <template v-if="loading">
-                    <LoadingCard />
-                    <LoadingCard />
-                    <LoadingCard />
-                </template>
-                <template v-else>
-                    <template v-if="contracts.length > 0">
-                        <Card v-for="contract in contracts" :key="contract?.id" :contract="contract" @delete="handleopendelete" @update="handleopenupdate" />
-                    </template>
-                    <template>
-                        <div class="md:col-span-2 lg:col-span-3">
-                            <p class="text-center font-primary tex-md text-red-500">No contract available</p>
-                        </div>
-                    </template>
-                </template>
+            <div class="overflow-x-scroll bg-white mb-4">
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-4 py-4">No</th>
+                            <th scope="col" class="px-4 py-3">Name</th>
+                            <th scope="col" class="px-4 py-3">Duration</th>
+                            <th scope="col" class="px-4 py-3">Description</th>
+                            <th scope="col" class="px-4 py-3">
+                                <span class="sr-only">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-if="loading">
+                            <tr>
+                                <td colspan="6">
+                                    <div class="my-5">
+                                        <LoadingPrimary />
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                        <template v-else>
+                            <template v-if="contracts.length > 0">
+                                <tr v-for="(c, index) in contracts" :key="pool?.id" class="border-b">
+                                    <th scope="row" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</th>
+                                    <td class="px-4 py-3">{{ c?.name }}</td>
+                                    <td class="px-4 py-3">{{ c?.duration }} months</td>
+                                    <td class="px-4 py-3">{{ c?.description }}</td>
+                                    <td class="px-4 py-3 flex items-center justify-end relative">
+                                        <button @click.stop="toggleMenu(c?.id)" class="inline-flex items-center text-sm font-medium hover:bg-gray-100 p-1.5 text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none" type="button">
+                                            <svg class="w-5 h-5" aria-hidden="true" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                                            </svg>
+                                        </button>
+                                        <div v-if="openMenu === c?.id" @click.stop class="absolute right-13 bottom-0  z-[99] w-44 bg-white rounded divide-y divide-gray-100 shadow">
+                                            <ul class="py-1 text-sm">
+                                                <li>
+                                                    <button @click="handleopenupdate(c)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-700 hover:bg-yellow-50">
+                                                        <SquarePen size="15" class="text-yellow-500" />
+                                                        Update
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <button @click="handleopendelete(c)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-700 hover:bg-red-50">
+                                                        <Trash size="15" class="text-red-500" />
+                                                        Delete
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template v-else>
+                                <tr>
+                                    <td colspan="5">
+                                        <p class="text-center font-primary tex-md text-red-500">No contract available</p>
+                                    </td>
+                                </tr>
+                            </template>
+                        </template>
+                    </tbody>
+                </table>
             </div>
         </section>
         

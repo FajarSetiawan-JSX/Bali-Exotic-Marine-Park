@@ -1,33 +1,34 @@
 <script setup>
-import SearchAnimation from '@/Components/SearchAnimation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { onMounted, ref, watch } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
 import { usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Plus } from 'lucide-vue-next'
+import { CircleQuestionMark, Plus, SquarePen, Trash } from 'lucide-vue-next'
 import PaginationNumber from '@/Components/PaginationNumber.vue';
-import Card from '@/Components/Layout/Admin/Question/Card.vue';
-import Empty from '@/Components/Empty.vue';
-import LoadingCard from '@/Components/LoadingCard.vue';
 import Create from '@/Components/Layout/Admin/Question/Create.vue';
 import Update from '@/Components/Layout/Admin/Question/Update.vue';
 import Delete from '@/Components/Layout/Admin/Question/Delete.vue';
 import { useCounter } from '@/Helper/counter';
+import { onBeforeUnmount } from 'vue';
+import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
+import vSelect from 'vue-select';
+import 'vue-select/dist/vue-select.css';
 
 const user = usePage().props?.auth;
-const props = defineProps(['total', 'normal', 'incident', 'divisions', 'sections']);
+const props = defineProps(['total', 'normal', 'incident', 'divisions', 'areas', 'reports']);
+const filterdivision = ref('');
+const filterreport = ref('');
 const counttotal = useCounter();
 const countnormal = useCounter();
 const countincident = useCounter();
-const search = ref('');
-const option = ref('');
 const modalcreate = ref(false);
 const modalupdate = ref(false);
 const modaldelete = ref(false);
 const questions = ref([]);
 const record = ref({});
+const openMenu = ref(null);
 const pagination = ref({});
 const loading = ref(false);
 async function get(page = 1) {
@@ -36,15 +37,13 @@ async function get(page = 1) {
         const response = await axios.get(route('super.admin.question.index'), {
             params: {
                 page: page,
-                search: search.value,
-                option: option.value
+                division: filterdivision.value?.id ?? '',
+                report: filterreport.value?.id ?? '',
             }
         });
-        questions.value = response.data.data ?? [];
-        pagination.value = response.data.meta;
-        console.log(response?.data)
+        questions.value = response?.data?.data ?? [];
+        pagination.value = response?.data?.meta ?? {};
     }catch(error){
-        console.log(error.response);
         eror(error?.response?.status, error?.response?.data?.message);
     }finally{
         loading.value = false;
@@ -65,20 +64,18 @@ function prev(page){
         get(page)
     }
 }
-watch(()=>search.value, ($newsearch)=>{
-    if($newsearch){
-        setTimeout(() => {
-            get()
-        }, 1000);
-    }
-},{ immediate: true });
-watch(()=>option.value, ($newop)=>{
-    if($newop){
-        setTimeout(() => {
-            get()
-        }, 1000);
-    }
-},{ immediate: true });
+watch(() => filterdivision.value, (newfilter) => {
+    if(newfilter != ''){
+        return get();
+    };
+    return get();
+});
+watch(() => filterreport.value, (filter) => {
+    if(filter != ''){
+        return get();
+    };
+    return get();
+});
 function handlesuccesscreate(data){
     modalcreate.value = false;
     questions.value.unshift(data);
@@ -113,11 +110,24 @@ function handleclosedelete(){
     modaldelete.value = false;
     record.value = {};
 }
+function toggleMenu(id) {
+    openMenu.value = openMenu.value === id ? null : id;
+}
+function closeMenu() {
+    openMenu.value = null;
+}
+const handleClickOutside = () => {
+    closeMenu()
+}
 onMounted(()=>{
     get()
     counttotal.start(props?.total);
     countnormal.start(props?.normal);
     countincident.start(props?.incident);
+    document.addEventListener('click', handleClickOutside);
+})
+onBeforeUnmount(() => {
+    document.removeEventListener('click', handleClickOutside);
 })
 </script>
 
@@ -135,14 +145,14 @@ onMounted(()=>{
                 <div class="absolute right-24 -bottom-10 h-52 w-52 rounded-full" style="background:radial-gradient(circle,rgba(99,102,241,.12),transparent 70%)"/>
                 <div class="relative flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <span class="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-300">
+                        <span data-aos="flip-up" class="inline-flex items-center gap-2 rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-300">
                             <span class="size-1.5 rounded-full bg-indigo-400"></span>MANAGEMENT QUESTION
                         </span>
-                        <h2 class="mt-3 text-md font-bold text-white sm:text-lg md:text-2xl lg:text-3xl">Bank Question</h2>
-                        <p class="mt-1 max-w-xl text-xs text-slate-400 sm:text-sm md:text-md">Manage the master question repository, categorization of the mammal attraction division, testing specifications, and curation of standard operational evaluations for BEMP.</p>
+                        <h2 data-aos="flip-up" data-aos-delay="100" data-aos-offset="0" class="mt-3 text-md font-bold text-white sm:text-lg md:text-2xl lg:text-3xl">Bank Question</h2>
+                        <p data-aos="flip-up" data-aos-delay="200" data-aos-offset="0" class="mt-1 max-w-xl text-xs text-slate-400 sm:text-sm md:text-md">Manage the master question repository, categorization of the mammal attraction division, testing specifications, and curation of standard operational evaluations for BEMP.</p>
                     </div>
                     <div class="flex gap-2">
-                        <button type="button" @click="modalcreate = true" class="flex items-center gap-2 rounded-lg bg-sky-900 px-4 py-2 text-xs font-medium text-white hover:bg-sky-950 sm:text-sm transition-all duration-300 active:scale-95">
+                        <button data-aos="zoom-in" type="button" @click="modalcreate = true" class="flex items-center gap-2 rounded-lg bg-sky-900 px-4 py-2 text-xs font-medium text-white hover:bg-sky-950 sm:text-sm transition-all duration-300 active:scale-95">
                             <Plus class="size-4" />
                             Add New Question
                         </button>
@@ -178,55 +188,175 @@ onMounted(()=>{
             </div>
         </section>
 
-        <section>
-            <div class="grid grid-cols-1 gap-2 md:grid-cols-2 bg-white p-3 my-5 border-1 border-slate-200">
-                <div>
-                    <SearchAnimation placeholder="Search name" v-model="search">
-                        <template #search>
-                            <svg width="18px" height="18px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M17 17L22 22M19.5 10.75C19.5 15.5825 15.5825 19.5 10.75 19.5C5.91751 19.5 2 15.5825 2 10.75C2 5.91751 5.91751 2 10.75 2C15.5825 2 19.5 5.91751 19.5 10.75Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </template>
-
-                        <template #back>
-                            <ArrowLeft :size="18"/>
-                        </template>
-                    </SearchAnimation>
+        <section class="my-3.5 relative overflow-visible">
+            <div class="flex items-center justify-between flex-wrap bg-white p-3 rounded-t-lg gap-2">
+                <div class="flex items-center justify-start gap-3 flex-wrap">
+                    <vSelect v-model="filterdivision" :options="props?.divisions" label="name" class="division-select" placeholder="All Division" />
+                    <vSelect v-model="filterreport" :options="props?.reports" label="name" class="division-select" placeholder="All Report" />
                 </div>
-                <div class="flex gap-x-2 items-center justify-end">
-                    <select name="" id="" v-model="option" class="gap-x-1.5 rounded-lg border-slate-300">
-                        <option disabled selected value="">Filter Option</option>
-                        <option value="Normal">Normal</option>
-                        <option value="Incident">Incident</option>
-                    </select>
-                </div>
+                <h1 class="text-md md:text-xl font-second font-semibold flex items-center justify-start gap-x-2"><CircleQuestionMark size="20" class="text-emerald-500" />Question lists</h1>
             </div>
-        </section>
-
-        <section class="my-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            <template v-if="loading">
-                <LoadingCard />
-                <LoadingCard />
-                <LoadingCard />
-            </template>
-            <template v-else>
-                <template v-if="questions.length > 0">
-                    <Card v-for="(question, index) in questions" :key="question?.id" :question="question" :number="((pagination.current_page - 1) * pagination.per_page) + index + 1" @edit="handleopenupdate" @hapus="handleopendelete" />
-                </template>
-                <template v-else>
-                    <div class="md:col-span-2 xl:col-span-3">
-                        <Empty title="No Question Yet" description="You haven't created any questions yet." sub-description="Get started by creating your first question." primary-text="Create Question" @primary="modalcreate = true"/>
-                    </div>
-                </template>
-            </template>
+            <div class="overflow-x-scroll bg-white mb-4">
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-4 py-4">No</th>
+                            <th scope="col" class="px-4 py-3">Division</th>
+                            <th scope="col" class="px-4 py-3">Report</th>
+                            <th scope="col" class="px-4 py-3">Area</th>
+                            <th scope="col" class="px-4 py-3">Type Answer</th>
+                            <th scope="col" class="px-4 py-3">Type Question</th>
+                            <th scope="col" class="px-4 py-3">Question</th>
+                            <th scope="col" class="px-4 py-3">
+                                <span class="sr-only">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-if="loading">
+                            <tr>
+                                <td colspan="6">
+                                    <div class="my-5">
+                                        <LoadingPrimary />
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                        <template v-else>
+                            <template v-if="questions.length > 0">
+                                <tr v-for="(q, index) in questions" :key="q?.id" class="border-b">
+                                    <th scope="row" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</th>
+                                    <td class="px-4 py-3">{{ q?.division }}</td>
+                                    <td class="px-4 py-3">{{ q?.report }}</td>
+                                    <td class="px-4 py-3">{{ q?.area ?? '' }}</td>
+                                    <td class="px-4 py-3">{{ q?.type }}</td>
+                                    <td class="px-4 py-3">{{ q?.case }}</td>
+                                    <td class="px-4 py-3">{{ q?.question }}</td>
+                                    <td class="px-4 py-3 flex items-center justify-end relative">
+                                        <button @click.stop="toggleMenu(q?.id)" class="inline-flex items-center text-sm font-medium hover:bg-gray-100 p-1.5 text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none" type="button">
+                                            <svg class="w-5 h-5" aria-hidden="true" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                                            </svg>
+                                        </button>
+                                        <div v-if="openMenu === q?.id" @click.stop class="absolute right-13 bottom-0  z-[99] w-44 bg-white rounded divide-y divide-gray-100 shadow">
+                                            <ul class="py-1 text-sm">
+                                                <li>
+                                                    <button @click="handleopenupdate(q)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-700 hover:bg-yellow-50">
+                                                        <SquarePen size="15" class="text-yellow-500" />
+                                                        Update
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <button @click="handleopendelete(q)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-700 hover:bg-red-50">
+                                                        <Trash size="15" class="text-red-500" />
+                                                        Delete
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template v-else>
+                                <tr>
+                                    <td colspan="8">
+                                        <p class="text-center font-primary text-md text-red-500 my-5">No question available</p>
+                                    </td>
+                                </tr>
+                            </template>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <section class="mt-6">
             <PaginationNumber :pagination="pagination" :name="'Questions'" @next="next" @page="page" @prev="prev" />
         </section>
 
-        <Create v-if="modalcreate" @close="modalcreate = false" @success="handlesuccesscreate" :divisions="props?.divisions" :sections="props?.sections" />
-        <Update v-if="modalupdate" @close="handlecloseupdate" @success="handlesuccessupdate" :question="record" :divisions="props?.divisions" :sections="props?.sections" />
+        <Create v-if="modalcreate" @close="modalcreate = false" @success="handlesuccesscreate" :divisions="props?.divisions" :areas="props?.areas" />
+        <Update v-if="modalupdate" @close="handlecloseupdate" @success="handlesuccessupdate" :question="record" :divisions="props?.divisions" :areas="props?.areas" />
         <Delete v-if="modaldelete" @close="handleclosedelete" @success="handlesuccessdelete" :question="record" />
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+/* Container utama */
+:deep(.division-select) {
+    width: max-content;
+    min-width: 200px;
+}
+
+/* Tombol select */
+:deep(.division-select .vs__dropdown-toggle) {
+    background-color: var(--color-primary-admin, #f8fafc);
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    min-height: 42px;
+
+    display: flex;
+    align-items: center;
+
+    padding: 0.5rem 1rem;
+}
+
+/* Input search */
+:deep(.division-select .vs__search) {
+    margin: 0;
+    padding: 0;
+}
+
+/* Hilangkan aneh-aneh */
+:deep(.division-select .vs__selected-options) {
+    padding: 0;
+}
+
+/* Panah */
+:deep(.division-select .vs__actions) {
+    padding-left: 8px;
+}
+
+:deep(.division-select .vs__open-indicator) {
+    fill: #6b7280;
+}
+
+/* Dropdown */
+:deep(.division-select .vs__dropdown-menu) {
+    width: 100% !important;
+    min-width: 100% !important;
+
+    left: 0;
+    margin-top: 6px;
+
+    border-radius: 0.5rem;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 10px 15px rgb(0 0 0 / 0.1);
+}
+
+/* Item */
+:deep(.division-select .vs__dropdown-option) {
+    padding: 10px 16px;
+}
+
+:deep(.division-select .vs__dropdown-option--highlight) {
+    background: #f3f4f6;
+    color: #111827;
+}
+.zoom-enter-active,
+.zoom-leave-active{
+    transition:.18s;
+}
+
+.zoom-enter-from,
+.zoom-leave-to{
+    opacity:0;
+    transform:scale(.9);
+}
+
+.zoom-enter-to,
+.zoom-leave-from{
+    opacity:1;
+    transform:scale(1);
+}
+
+</style>

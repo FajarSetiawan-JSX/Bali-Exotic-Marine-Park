@@ -10,9 +10,11 @@ use App\Models\AssignSupervisor;
 use App\Models\ContractUser;
 use App\Models\Division;
 use App\Models\DivisionPosition;
+use App\Models\DivisionWorkTime;
 use App\Models\Templete;
 use App\Models\User;
 use App\Models\UserDivisionPosition;
+use App\Services\GenerateTemplete;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
@@ -21,10 +23,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class UsersController extends Controller
 {
+    public function __construct(protected GenerateTemplete $templete) {}
+
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -55,7 +60,7 @@ class UsersController extends Controller
                 $query->where('name', '=', $divisi);
             });
         }
-        $users = $users->paginate(6)->withQueryString();
+        $users = $users->paginate(10)->withQueryString();
         return GetUsersResource::collection($users);
     }
 
@@ -78,7 +83,7 @@ class UsersController extends Controller
             'division' => 'required|exists:divisions,id',
             'position' => 'required|exists:division_positions,id',
             'religion' => 'nullable|string|in:Islam,Kristen,Katolik,Hindu,Buddha,Konghucu,Other',
-            'tk' => 'nullable|string|in:TK/O,K/0','K/1','K/2',
+            'tk' => 'nullable|string|in:TK/0,K/0,K/1,K/2',
         ], [
             'required' => 'The field :attribute require.',
             'unique' => ':attribute is already registered.',
@@ -120,7 +125,6 @@ class UsersController extends Controller
         }
         DB::beginTransaction();
         try {
-            $division = Division::where('id', '=', $valid['division'])->with('worktime.templete', 'worktime.worktime.time')->first();
             $user = User::create([
                 'name' => $valid['name'],
                 'nik' => encrypt($valid['nik']),
@@ -133,6 +137,7 @@ class UsersController extends Controller
                 'phone_hash' => $phonehash,
                 'emergency' => encrypt($valid['emergency']),
                 'emergency_hash' => $emergencyhash,
+                'birthday' => $valid['birthday'],
                 'gender' => $valid['gender'],
                 'born_at' => $valid['city'],
                 'address' => $valid['address'],
@@ -142,29 +147,13 @@ class UsersController extends Controller
             $user->divisionPosition()->create([
                 'division_position_id' => $valid['position']
             ]);
-
-            foreach ($division->worktime as $worktime) {
-                if ($worktime->work == 1) {
-                    foreach ($worktime->worktime->time as $time) {
-                        $templete = Templete::create([
-                            'division_work_time_id' => $worktime->id,
-                            'user_id' => $user->id,
-                            'name' => $time->name,
-                        ]);
-                        $templete->templetetime()->create([
-                            'time_id' => $time->id,
-                        ]);
-                    }
-                } else {
-                    $templete = $worktime->templete()->create([
-                        'user_id' => $user->id,
-                        'name' => 'Off Day',
-                    ]);
-                }
-            }
-
+            $this->templete->generateTemplate($user->id, $valid['division']);
+            $admin = Auth::user();
             $user->log()->create([
                 'log' => $user->name .  'Registered since ' . today()->format('d-m-Y')
+            ]);
+            $admin->log()->create([
+                'log' => 'Registered' . $user->name . ' since ' . today()->format('d-m-Y')
             ]);
             DB::commit();
             return response()->json(['message' => 'Success create new user']);
@@ -201,7 +190,7 @@ class UsersController extends Controller
             'name' => 'required|string',
             'username' => 'required|min:8|regex:/^(?=.*\d)[A-Za-z0-9_]+$/|unique:users,username,' . $id,
             'nik' => 'required|digits:16',
-            'email' => 'required|unique:users,email,' . $id,
+            'email' => 'nullable|unique:users,email,' . $id,
             'gender' => 'nullable|in:male,female',
             'birthday' => 'nullable|date',
             'phone' => 'required|digits_between:9,13|different:emergency',
@@ -209,9 +198,9 @@ class UsersController extends Controller
             'city' => 'nullable|string|max:100',
             'address' => 'nullable|string',
             'division' => 'required|exists:divisions,id',
-            'position' => 'required|exists:positions,id',
-            'religion' => 'nullable|string|in:Islam,Kristen,Katolik,Hindu,Buddha,Konghucu|Other',
-            'tk' => 'nullable|string|in:TK/O,K1'
+            'position' => 'required|exists:division_positions,id',
+            'religion' => 'nullable|string|in:Islam,Kristen,Katolik,Hindu,Buddha,Konghucu,Other',
+            'tk' => 'nullable|string|in:TK/0,K/0,K/1,K/2',
         ], [
             'required' => 'The field :attribute require.',
             'unique' => ':attribute is already registered.',
@@ -227,15 +216,25 @@ class UsersController extends Controller
             'phone.different' => 'The phone number and emergency phone number must be different.',
             'emergency.different' => 'The emergency phone number must be different from the phone number.',
         ])->validate();
+        $user = User::where('id', '=', $id)->first();
         $nikhash = hash_hmac('sha256', $valid['nik'], config('app.key'));
         $phonehash = hash_hmac('sha256', $valid['phone'], config('app.key'));
         $emergencyhash = hash_hmac('sha256', $valid['emergency'], config('app.key'));
         $ceknik = User::where('id', '!=', $id)->where('nik_hash', '=', $nikhash)->exists();
         $cekphone = User::where('id', '!=', $id)->where('phone_hash', '=', $phonehash)->exists();
-        $cekemergency = User::where('emergency_hash', '=', $emergencyhash)->exists();
-        $cekposition = User::where('id', '!=', $id)->where('division_id', '=', $valid['division'])->whereHas('position.position', function ($query) {
-            $query->where('name', '=', 'Head');
-        })->exists();
+        $cekemergency = User::where('id', '!=', $id)->where('emergency_hash', '=', $emergencyhash)->exists();
+
+        $cekposition = DivisionPosition::where('id', '=', $valid['position'])->first();
+        if ($cekposition->position->name === 'Head' && $valid['email'] === null) {
+            return response()->json(['message' => 'The field email is required.'], 422);
+        }
+        $jabatannow = DivisionPosition::where('name', '=', $user->getposition())->first();
+        if ($jabatannow && $jabatannow->position->name != 'Head') {
+            $jabatanuser = UserDivisionPosition::where('division_position_id', '=', $valid['position'])->with('divisionPosition.position')->first();
+            if ($jabatanuser && $jabatanuser->divisionPosition->position->name === 'Head') {
+                return response()->json(['message' => 'The position of head has already been filled.'], 422);
+            }
+        }
         if ($ceknik) {
             return response()->json(['message' => 'ID Number (NIK) is already registered'], 409);
         }
@@ -245,13 +244,10 @@ class UsersController extends Controller
         if ($cekemergency) {
             return response()->json(['message' => 'Emergency phone number is already registered'], 409);
         }
-        if ($cekposition && $valid['position'] == 1) { //1 adalah ID posisi head
-            return response()->json(['message' => 'The position of head has already been filled.'], 409);
-        }
-        $user = User::where('id', '=', $id)->first();
         if (!$user) {
             return response()->json(['message' => 'User Not Found!'], 404);
         }
+        $userdivisionposition = UserDivisionPosition::where('user_id', '=', $user->id)->with(['divisionPosition.division'])->first();
         DB::beginTransaction();
         try {
             $user->update([
@@ -265,24 +261,35 @@ class UsersController extends Controller
                 'phone_hash' => $phonehash,
                 'emergency' => encrypt($valid['emergency']),
                 'emergency_hash' => $emergencyhash,
+                'birthday' => $valid['birthday'],
                 'gender' => $valid['gender'],
                 'born_at' => $valid['city'],
                 'address' => $valid['address'],
                 'religion' => $valid['religion'],
                 'status_tk' => $valid['tk']
             ]);
-            $user->position()->create([
-                'position_id' => $valid['position']
-            ]);
+            if ($userdivisionposition->division_position_id != $valid['position']) {
+                $userdivisionposition->update([
+                    'division_position_id' => $valid['position']
+                ]);
+                if ($userdivisionposition->divisionPosition->division->id != $valid['division']) {
+                    $this->setofftemplete($user->id);
+                    $this->templete->generateTemplate($user->id, $valid['division']);
+                }
+            }
+            $admin = Auth::user();
             $user->log()->create([
-                'log' => 'Super Admin update profile at ' . today()->format('d-m-Y')
+                'log' => 'Super Admin updated profile at ' . today()->format('d-m-Y')
+            ]);
+            $admin->log()->create([
+                'log' => 'Updated ' . $user->name . ' profile at ' . today()->format('d-m-Y')
             ]);
             DB::commit();
             return response()->json(['message' => 'Success update user']);
         } catch (Exception $e) {
             DB::rollBack();
             Log::error([
-                'title' => 'Create new user',
+                'title' => 'Update user profile',
                 'file' => 'Controller : api/SuperAdmin/Master/UsersController.php',
                 'pesan' => $e->getMessage(),
                 'baris' => $e->getLine()
@@ -290,13 +297,23 @@ class UsersController extends Controller
             return response()->json(['message' => 'Server Error'], 500);
         }
     }
+    private function setofftemplete($id)
+    {
+        $templetes = Templete::where('user_id', '=', $id)->where('active', '=', TRUE)->get();
+        foreach ($templetes as $templete) {
+            $templete->update([
+                'active' => False
+            ]);
+        }
+    }
 
     public function status(Request $request, $id)
     {
         $valid = Validator::make($request->all(), [
-            'status' => 'required'
+            'status' => 'required|boolean'
         ], [
-            'required' => 'empty data is not allowed'
+            'required' => 'empty data is not allowed',
+            'boolean' => 'status must be boolean'
         ])->validate();
         $user = User::where('id', '=', $id)->firstOrFail();
         if ($user->getlevel() === 1) {
@@ -335,6 +352,9 @@ class UsersController extends Controller
         DB::beginTransaction();
         try {
             $name = $user->name;
+            if ($user->profile) {
+                Storage::disk('public')->delete($user->profile);
+            }
             $user->delete();
             $admin = Auth::user();
             $admin->log()->create([

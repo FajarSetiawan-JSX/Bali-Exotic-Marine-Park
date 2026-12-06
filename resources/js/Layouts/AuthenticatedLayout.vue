@@ -1,13 +1,20 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
-import { Logs } from "lucide-vue-next";
+import { Logs, Bell, CircleChevronUp, ChevronRight, LoaderCircle } from "lucide-vue-next";
 import NavButton from "@/Components/Layout/Admin/NavButton.vue";
 import DropdownLink from "@/Components/DropdownLink.vue";
-import { usePage } from "@inertiajs/vue3";
+import { Link, usePage } from "@inertiajs/vue3";
+import { computed } from "vue";
+import axios from 'axios';
+import { eror, succes } from '@/Helper/Toast';
 
 const user = usePage().props?.auth;
+let polling = null;
 const sidebar = ref(false);
 const showset = ref(false);
+const loadingall = ref(false);
+const loading = ref(false);
+const id = ref([]);
 const openSidebar = () => {
     sidebar.value = true;
 };
@@ -21,13 +28,89 @@ const resize = () => {
         sidebar.value = false;
     }
 };
+const showNotifications = ref(false);
+const notifications = ref([]);
+async function get() {
+    try{
+        const response = await axios.get(route('general.notification.index.unread', user?.user?.id));
+        notifications.value = (response?.data?.data ?? []).filter(n => {
+            if(n.level === user?.level && n.division != user?.division && n.position !== 'Admin HRD') return false;
+            if(n.level === 2 && n.name != user?.supervisor) return false;
+            if (n.name === user?.user?.name) return false;
+            if (n.target?.length > 0) {
+                return n.target.some(t => t.position?.name === user?.position);
+            }
+            return true;
+        })
+        .map(n => ({
+            ...n,
+            read: false
+        }));
+    }catch(error){
+        eror(error?.response?.status, error?.response?.data?.message);
+    }
+}
+async function read() {
+    try{
+        const response = await axios.post(route('specific.notification.read'), {
+            id: id.value
+        });
+        response?.data?.data?.forEach(element => {
+            setreaddone(element)
+        });
+        notifications.value = notifications.value.filter(item => item.read == false);
+    }catch(error){
+        eror(error?.response?.status, error?.response?.data?.message);
+    }finally{
+        loadingall.value = false;
+        loading.value = false;
+    }
+}
+const unreadCount = computed(() =>
+    notifications.value.filter(item => !item.read).length
+);
 
+const markAllAsRead = async() => {
+    notifications.value.map(item => id.value.push(item?.id));
+    loadingall.value = true;
+    await read();
+    id.value = [];
+};
+const markAsRead = async(notif) => {
+    id.value.push(notif?.id);
+    loading.value = notif?.id;
+    await read();
+    id.value = [];
+};
+const setreaddone = (id)=>{
+    const data = notifications.value.find(item => {
+        return item.id == id
+    })
+    if(data){
+        data.read = true;
+    }
+}
+const toggleNotifications = () => {
+    showNotifications.value = !showNotifications.value;
+};
+
+const closeNotifications = (event) => {
+    if (!event.target.closest("[data-notification-popup]")) {
+        showNotifications.value = false;
+    }
+};
 onMounted(() => {
-    console.log('user : ', user);
+    get();
+    polling = setInterval(() => {
+        get();
+    }, 30000);
+    window.addEventListener("click", closeNotifications);
     window.addEventListener("resize", resize);
 });
 
 onUnmounted(() => {
+    clearInterval(polling)
+    window.removeEventListener("click", closeNotifications);
     window.removeEventListener("resize", resize);
 });
 </script>
@@ -64,12 +147,43 @@ onUnmounted(() => {
                     </div>
                     <div v-if="route().current('dashboard')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                 </NavButton>
-                <NavButton :href="route('specific.notification')" :class="route().current('specific.notification') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                <NavButton v-if="user?.web?.includes('specific.notification')" :href="route('specific.notification')" :class="route().current('specific.notification') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
                     <div class="flex items-center gap-x-1.5">
                         <svg class="fill-current" width="18px" height="18px" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.146 3.248a2 2 0 0 1 3.708 0A7.003 7.003 0 0 1 19 10v4.697l1.832 2.748A1 1 0 0 1 20 19h-4.535a3.501 3.501 0 0 1-6.93 0H4a1 1 0 0 1-.832-1.555L5 14.697V10c0-3.224 2.18-5.94 5.146-6.752zM10.586 19a1.5 1.5 0 0 0 2.829 0h-2.83zM12 5a5 5 0 0 0-5 5v5a1 1 0 0 1-.168.555L5.869 17H18.13l-.963-1.445A1 1 0 0 1 17 15v-5a5 5 0 0 0-5-5z"/></svg>
                         Notification
                     </div>
                     <div v-if="route().current('specific.notification')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                </NavButton>
+                <NavButton v-if="user?.web?.includes('item') && user?.level != 1" :href="route('item')" :class="route().current('item') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                    <div class="flex items-center gap-x-1.5">
+                        <svg class="fill-current" width="18px" height="18px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" xml:space="preserve">
+                            <g>
+                                <g>
+                                    <path d="M22,66h5c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-5c-1.1,0-2,0.9-2,2v31C20,65.1,20.9,66,22,66z"/>
+                                </g>
+                                <g>
+                                    <path d="M78,31h-5c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2h5c1.1,0,2-0.9,2-2V33C80,31.9,79.1,31,78,31z"/>
+                                </g>
+                                <g>
+                                    <path d="M53,66c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-6c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2H53z"/>
+                                </g>
+                                <g>
+                                    <path d="M65,66c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-2c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2H65z"/>
+                                </g>
+                                <g>
+                                    <path d="M39,66c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-2c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2H39z"/>
+                                </g>
+                                <g>
+                                    <path d="M78,72H22c-1.1,0-2,0.9-2,2v2c0,1.1,0.9,2,2,2h56c1.1,0,2-0.9,2-2v-2C80,72.9,79.1,72,78,72z"/>
+                                </g>
+                                <g>
+                                    <path d="M78,20H22c-1.1,0-2,0.9-2,2v2c0,1.1,0.9,2,2,2h56c1.1,0,2-0.9,2-2v-2C80,20.9,79.1,20,78,20z"/>
+                                </g>
+                            </g>
+                        </svg>
+                        Item
+                    </div>
+                    <div v-if="route().current('item')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                 </NavButton>
                 <template v-if="user?.level == 1">
                     <div class="mt-8">
@@ -138,7 +252,7 @@ onUnmounted(() => {
                             </div>
                             <div v-if="route().current('super.admin.booking.methode')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                         </NavButton>
-                        <NavButton :href="route('super.admin.program')" :class="route().current('super.admin.program') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                        <NavButton :href="route('super.admin.program.category')" :class="route().current('super.admin.program.category') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
                             <div class="flex items-center gap-x-1.5">
                                 <svg class="fill-current" width="18px" height="18px" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M8.92993 2L8.95993 3.53003C8.97993 4.34003 9.64993 5 10.4599 5H13.4799C14.3099 5 14.9799 4.32 14.9799 3.5V2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -147,17 +261,6 @@ onUnmounted(() => {
                                 <path d="M13 22H8C4.5 22 3 20 3 17V7C3 4 4.5 2 8 2H16C19.5 2 21 4 21 7V14" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
                                 Program
-                            </div>
-                            <div v-if="route().current('super.admin.program')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
-                        </NavButton>
-                        <NavButton :href="route('super.admin.program.category')" :class="route().current('super.admin.program.category') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
-                            <div class="flex items-center gap-x-1.5">
-                                <svg class="fill-current" width="18px" height="18px" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M18 13C15.24 13 13 15.24 13 18C13 20.76 15.24 23 18 23C20.76 23 23 20.76 23 18C23 15.24 20.76 13 18 13ZM17.16 19.27C17.41 19.52 17.41 19.93 17.16 20.19C17.03 20.32 16.87 20.38 16.7 20.38C16.53 20.38 16.37 20.32 16.24 20.19L14.51 18.46C14.26 18.21 14.26 17.8 14.51 17.54L16.24 15.81C16.49 15.56 16.9 15.56 17.16 15.81C17.41 16.06 17.41 16.47 17.16 16.73L15.89 18L17.16 19.27ZM21.48 18.46L19.75 20.19C19.62 20.32 19.46 20.38 19.29 20.38C19.12 20.38 18.96 20.32 18.83 20.19C18.58 19.94 18.58 19.53 18.83 19.27L20.11 18L18.84 16.73C18.59 16.48 18.59 16.07 18.84 15.81C19.09 15.56 19.5 15.56 19.76 15.81L21.49 17.54C21.73 17.8 21.73 18.2 21.48 18.46Z"/>
-                                <path d="M21 7.00078V11.4708C21 11.8208 20.66 12.0608 20.34 11.9408C19.23 11.5108 17.99 11.3708 16.69 11.6308C14.09 12.1508 12.02 14.2808 11.59 16.9008C11.33 18.5008 11.65 20.0108 12.38 21.2408C12.58 21.5808 12.34 22.0008 11.95 22.0008H8C4.5 22.0008 3 20.0008 3 17.0008V7.00078C3 4.34078 4.18 2.47078 6.89 2.08078C7.18 2.04078 7.44 2.27078 7.45 2.57078L7.48 3.58078C7.51 5.18078 8.86 6.50078 10.48 6.50078H13.5C15.15 6.50078 16.5 5.15078 16.5 3.50078V2.57078C16.5 2.27078 16.76 2.03078 17.05 2.07078C19.8 2.44078 21 4.32078 21 7.00078Z"/>
-                                <path d="M14.9996 3V3.5C14.9996 4.32 14.3196 5 13.4996 5H10.4696C9.65963 5 8.98963 4.35 8.96963 3.54L8.95963 3.03C8.93963 2.46 9.38963 2 9.95963 2H13.9996C14.5496 2 14.9996 2.45 14.9996 3Z"/>
-                                </svg>
-                                Program Available
                             </div>
                             <div v-if="route().current('super.admin.program.category')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                         </NavButton>
@@ -181,6 +284,37 @@ onUnmounted(() => {
                                 Mammal
                             </div>
                             <div v-if="route().current('super.admin.mamal')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                        </NavButton>
+                        <NavButton v-if="user?.web?.includes('item')" :href="route('item')" :class="route().current('item') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                            <div class="flex items-center gap-x-1.5">
+                                <svg class="fill-current" width="18px" height="18px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" xml:space="preserve">
+                                    <g>
+                                        <g>
+                                            <path d="M22,66h5c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-5c-1.1,0-2,0.9-2,2v31C20,65.1,20.9,66,22,66z"/>
+                                        </g>
+                                        <g>
+                                            <path d="M78,31h-5c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2h5c1.1,0,2-0.9,2-2V33C80,31.9,79.1,31,78,31z"/>
+                                        </g>
+                                        <g>
+                                            <path d="M53,66c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-6c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2H53z"/>
+                                        </g>
+                                        <g>
+                                            <path d="M65,66c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-2c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2H65z"/>
+                                        </g>
+                                        <g>
+                                            <path d="M39,66c1.1,0,2-0.9,2-2V33c0-1.1-0.9-2-2-2h-2c-1.1,0-2,0.9-2,2v31c0,1.1,0.9,2,2,2H39z"/>
+                                        </g>
+                                        <g>
+                                            <path d="M78,72H22c-1.1,0-2,0.9-2,2v2c0,1.1,0.9,2,2,2h56c1.1,0,2-0.9,2-2v-2C80,72.9,79.1,72,78,72z"/>
+                                        </g>
+                                        <g>
+                                            <path d="M78,20H22c-1.1,0-2,0.9-2,2v2c0,1.1,0.9,2,2,2h56c1.1,0,2-0.9,2-2v-2C80,20.9,79.1,20,78,20z"/>
+                                        </g>
+                                    </g>
+                                </svg>
+                                Item
+                            </div>
+                            <div v-if="route().current('item')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                         </NavButton>
                     </div>
                     <div class="mt-8">
@@ -231,6 +365,48 @@ onUnmounted(() => {
                             Reschedule
                         </div>
                         <div v-if="route().current('reschedules')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                    </NavButton>
+                    <NavButton :href="route('specific.effective.schedule')" :class="route().current('specific.effective.schedule') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                        <div class="flex items-center gap-x-1.5">
+                            <svg width="18px" height="18px" class="fill-current" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" ><path fill-rule="evenodd" clip-rule="evenodd" d="M14.5 2H13V1h-1v1H4V1H3v1H1.5l-.5.5v12l.5.5h13l.5-.5v-12l-.5-.5zM14 14H2V5h12v9zm0-10H2V3h12v1zM4 8H3v1h1V8zm-1 2h1v1H3v-1zm1 2H3v1h1v-1zm2-4h1v1H6V8zm1 2H6v1h1v-1zm-1 2h1v1H6v-1zm1-6H6v1h1V6zm2 2h1v1H9V8zm1 2H9v1h1v-1zm-1 2h1v1H9v-1zm1-6H9v1h1V6zm2 2h1v1h-1V8zm1 2h-1v1h1v-1zm-1-4h1v1h-1V6z"/></svg>
+                            Effective Schedule
+                        </div>
+                        <div v-if="route().current('specific.effective.schedule')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                    </NavButton>
+                    <NavButton :href="route('absences')" :class="route().current('absences') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                        <div class="flex items-center gap-x-1.5">
+                            <svg width="18px" height="18px" class="fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" enable-background="new 0 0 52 52" xml:space="preserve">
+                            <path d="M21.9,37c0-2.7,0.9-5.8,2.3-8.2c1.7-3,3.6-4.2,5.1-6.4c2.5-3.7,3-9,1.4-13c-1.6-4.1-5.4-6.5-9.8-6.4
+                                s-8,2.8-9.4,6.9c-1.6,4.5-0.9,9.9,2.7,13.3c1.5,1.4,2.9,3.6,2.1,5.7c-0.7,2-3.1,2.9-4.8,3.7c-3.9,1.7-8.6,4.1-9.4,8.7
+                                C1.3,45.1,3.9,49,8,49h17c0.8,0,1.3-1,0.8-1.6C23.3,44.5,21.9,40.8,21.9,37z"/>
+                            <path d="M46.4,28.5c-4.7-4.7-12.3-4.7-17,0c-4.7,4.7-4.7,12.3,0,17c4.7,4.7,12.3,4.7,17,0
+                                C51.1,40.8,51.1,33.2,46.4,28.5z M42.9,39.1c0.4,0.4,0.4,1.1-0.1,1.5l-1.4,1.4c-0.4,0.4-0.9,0.4-1.3-0.1L38,39.8l-2.2,2.2
+                                c-0.4,0.4-0.9,0.4-1.3-0.1L33,40.5c-0.4-0.4-0.5-0.9-0.1-1.3l2.2-2.2L33,34.8c-0.4-0.4-0.5-0.9-0.1-1.3l1.4-1.4
+                                c0.4-0.4,1.1-0.5,1.5-0.1l2.1,2.1l2.1-2.1c0.4-0.4,1.1-0.5,1.5-0.1l1.4,1.4c0.4,0.4,0.4,1.1-0.1,1.5l-2.1,2.1L42.9,39.1z"/>
+                            </svg>
+                            Absences
+                        </div>
+                        <div v-if="route().current('absences')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                    </NavButton>
+                    <NavButton :href="route('presences')" :class="route().current('presences') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                        <div class="flex items-center gap-x-1.5">
+                            <svg width="18px" height="18px" class="fill-current" viewBox="0 0 256 256" id="Flat" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M159.99414,128.00842a224.41136,224.41136,0,0,1-26.375,105.54A11.99944,11.99944,0,1,1,112.459,222.2262a200.34852,200.34852,0,0,0,23.53516-94.21778,8,8,0,1,0-16,0,12,12,0,0,1-24,0,32,32,0,1,1,64,0Zm-32-72a12,12,0,0,0,0,24,48.05375,48.05375,0,0,1,48,48c0,7.626-.36133,15.32129-1.07519,22.87207a12.00107,12.00107,0,0,0,10.81933,13.0752q.57568.05419,1.1416.05371a12.002,12.002,0,0,0,11.9336-10.87305c.7832-8.29687,1.18066-16.75195,1.18066-25.12793A72.08124,72.08124,0,0,0,127.99414,56.00842ZM95.99512,92.2301A12.00047,12.00047,0,1,0,79.9873,74.34729a72.10854,72.10854,0,0,0-23.99316,53.66113,120.056,120.056,0,0,1-15.124,58.36817,11.99966,11.99966,0,1,0,20.959,11.6914,144.10737,144.10737,0,0,0,18.165-70.05957A48.07643,48.07643,0,0,1,95.99512,92.2301Zm10.10351,64.10449a12.00243,12.00243,0,0,0-14.4541,8.89356,158.791,158.791,0,0,1-18.88379,45.86426,12.00013,12.00013,0,1,0,20.5,12.48047,182.77859,182.77859,0,0,0,21.73145-52.78418A12.00094,12.00094,0,0,0,106.09863,156.33459ZM182.834,180.4a11.99065,11.99065,0,0,0-14.64746,8.56934,238.99,238.99,0,0,1-7.99121,24.86523,12.00022,12.00022,0,1,0,22.41211,8.58594,263.0061,263.0061,0,0,0,8.7959-27.37305A11.99909,11.99909,0,0,0,182.834,180.4ZM128.00586,16.00842A112.12757,112.12757,0,0,0,16.00684,127.442c-.00782.1875-.0127.37695-.0127.5664a79.73234,79.73234,0,0,1-4.96875,27.82617,12.00022,12.00022,0,1,0,22.502,8.34766,103.62962,103.62962,0,0,0,6.46485-35.60547c.00879-.1875.01367-.37793.01367-.56836a88.00023,88.00023,0,0,1,175.999-.502c-.00683.166-.01074.334-.01074.502a281.644,281.644,0,0,1-6.74707,61.38184,12.00025,12.00025,0,1,0,23.42188,5.23828,305.67152,305.67152,0,0,0,7.32421-66.07422c.00879-.18066.0127-.36328.0127-.5459A112.12707,112.12707,0,0,0,128.00586,16.00842Z"/>
+                            </svg>
+                            Presences
+                        </div>
+                        <div v-if="route().current('presences')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                    </NavButton>
+                    <NavButton :href="route('specific.consents')" :class="route().current('specific.consents') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                        <div class="flex items-center gap-x-1.5">
+                            <svg width="18px" height="18px" class="fill-current" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+                                <g>
+                                <path d="M14.43,4.57l1-1L12.78.94l-1,1h0l-.87.88h0l-1,1h0L7.84,5.89A5,5,0,1,0,9.11,7.16L11.2,5.07l1.36,1.37,1-1L12.19,4.08l.88-.87ZM5,13.6A3.6,3.6,0,1,1,8.6,10,3.6,3.6,0,0,1,5,13.6Z"/>
+                                </g>
+                            </svg>
+                            Consents
+                        </div>
+                        <div v-if="route().current('specific.consents')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                     </NavButton>
                 </div>
                 <template v-if="user?.level !== 1">
@@ -303,6 +479,25 @@ onUnmounted(() => {
                                 <div v-if="route().current('security.visitor')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                             </NavButton>
                         </template>
+                        <template v-if="user?.web?.includes('daily.controls')">
+                            <NavButton :href="route('daily.controls')" :class="route().current('daily.controls') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                                <div class="flex items-center gap-x-1.5">
+                                    <svg height="18px" width="18px" class="fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" enable-background="new 0 0 52 52" xml:space="preserve">
+                                    <path d="M41.4,39.7l-0.9,0.9c-1,1-2.3,1.5-3.7,1.5h-2.6c-2.4,0-5-1.9-5-5.2v-2.5c0-2,0.9-3.2,1.4-3.9l10.8-11
+                                        c0.3-0.3,0.6-1,0.6-1.4V9.8C42,7.2,39.8,5,37.2,5H11.6C9,5,6.8,7.4,6.8,9.8H5.2C3.4,9.8,2,11.3,2,13.1s1.4,3.2,3.2,3.2h1.6v6.5H5.2
+                                        C3.4,22.8,2,24.2,2,26s1.4,3.2,3.2,3.2h1.6v6.5H5.2c-1.8,0-3.2,1.5-3.2,3.2c0,1.8,1.4,3.2,3.2,3.2h1.6c0,3.2,2.2,4.8,4.8,4.8H30h7.2
+                                        c2.6,0,4.8-2.2,4.8-4.8V40C42,39.5,41.8,39.4,41.4,39.7z M33.2,17.1c0,0.9-0.7,1.6-1.6,1.6h-16c-0.9,0-1.6-0.7-1.6-1.6v-1.6
+                                        c0-0.9,0.7-1.6,1.6-1.6h16c0.9,0,1.6,0.7,1.6,1.6V17.1z M26,36.5c0,0.9-0.7,1.6-1.6,1.6h-8.8c-0.9,0-1.6-0.7-1.6-1.6v-1.6
+                                        c0-0.9,0.7-1.6,1.6-1.6h8.8c0.9,0,1.6,0.7,1.6,1.6V36.5z M28.4,26.8c0,0.9-0.7,1.6-1.6,1.6H15.6c-0.9,0-1.6-0.7-1.6-1.6v-1.6
+                                        c0-0.9,0.7-1.6,1.6-1.6h11.2c0.9,0,1.6,0.7,1.6,1.6V26.8z"/>
+                                    <path d="M49.5,22.4l-1-1c-0.6-0.6-1.6-0.6-2.2,0L34.1,34C34,34,34,34.2,34,34.2v2.7c0,0.2,0,0.4,0.2,0.4h2.6
+                                        c0.1,0,0.2-0.1,0.3-0.1l12.3-12.4C50.2,24.1,50.2,23.1,49.5,22.4z"/>
+                                    </svg>
+                                    Control
+                                </div>
+                                <div v-if="route().current('daily.controls')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                            </NavButton> 
+                        </template>
                         <template v-if="user?.web?.includes('incidents')">
                             <NavButton :href="route('incidents')" :class="route().current('incidents') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
                                 <div class="flex items-center gap-x-1.5">
@@ -310,6 +505,24 @@ onUnmounted(() => {
                                     Incident
                                 </div>
                                 <div v-if="route().current('incidents')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                            </NavButton> 
+                        </template>
+                        <template v-if="user?.web?.includes('daily.opening.gear.check')">
+                            <NavButton :href="route('daily.opening.gear.check')" :class="route().current('daily.opening.gear.check') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                                <div class="flex items-center gap-x-1.5">
+                                    <svg height="18px" width="18px" class="fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19,6.5H17.72l-.32-1a3,3,0,0,0-2.84-2H9.44A3,3,0,0,0,6.6,5.55l-.32,1H5a3,3,0,0,0-3,3v8a3,3,0,0,0,3,3H19a3,3,0,0,0,3-3v-8A3,3,0,0,0,19,6.5Zm1,11a1,1,0,0,1-1,1H5a1,1,0,0,1-1-1v-8a1,1,0,0,1,1-1H7a1,1,0,0,0,1-.68l.54-1.64a1,1,0,0,1,.95-.68h5.12a1,1,0,0,1,.95.68l.54,1.64A1,1,0,0,0,17,8.5h2a1,1,0,0,1,1,1Zm-8-9a4,4,0,1,0,4,4A4,4,0,0,0,12,8.5Zm0,6a2,2,0,1,1,2-2A2,2,0,0,1,12,14.5Z"/></svg>
+                                    Opening Gear
+                                </div>
+                                <div v-if="route().current('daily.opening.gear.check')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                            </NavButton> 
+                        </template>
+                        <template v-if="user?.web?.includes('daily.closing.gear.check')">
+                            <NavButton :href="route('daily.closing.gear.check')" :class="route().current('daily.closing.gear.check') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                                <div class="flex items-center gap-x-1.5">
+                                    <svg height="18px" width="18px" class="fill-current" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path clip-rule="evenodd" d="M16 16H13L11.375 14H0V3H2.4375L0 0H3L16 16ZM8.84053 10.8807L5.35254 6.58774C5.12755 7.00861 5 7.48941 5 8C5 9.65685 6.34315 11 8 11C8.29178 11 8.57383 10.9583 8.84053 10.8807Z" fill-rule="evenodd"/><path d="M16 3V12.3077L6.8125 1H11L13 3H16Z"/></svg>
+                                    Closing Gear
+                                </div>
+                                <div v-if="route().current('daily.closing.gear.check')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                             </NavButton> 
                         </template>
                         <template v-if="user?.web?.includes('specific.bookings')">
@@ -365,6 +578,24 @@ onUnmounted(() => {
                                 <div v-if="route().current('specific.purchase.order')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                             </NavButton>
                         </template>
+                        <template v-if="user?.web?.includes('sales')">
+                            <NavButton :href="route('sales')" :class="route().current('sales') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                                <div class="flex items-center gap-x-1.5">
+                                    <svg height="18px" width="18px" class="fill-current" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg"><path clip-rule="evenodd" d="M21.6185 10.2153C22.6769 9.15692 22.6769 7.44086 21.6185 6.38243C20.5601 5.32399 18.844 5.32399 17.7856 6.38243C16.7271 7.44086 16.7271 9.15692 17.7856 10.2153C18.844 11.2738 20.5601 11.2738 21.6185 10.2153ZM20.4897 7.51122C20.9247 7.94623 20.9247 8.65154 20.4897 9.08656C20.0547 9.52158 19.3494 9.52158 18.9144 9.08656C18.4793 8.65154 18.4793 7.94623 18.9144 7.51122C19.3494 7.0762 20.0547 7.0762 20.4897 7.51122Z" fill-rule="evenodd"/><path clip-rule="evenodd" d="M1.58445 13.9772C0.805182 14.7564 0.805185 16.0199 1.58445 16.7991L11.2009 26.4155C11.9801 27.1948 13.2436 27.1948 14.0228 26.4155L26.4156 14.0228C26.7898 13.6486 27 13.1411 27 12.6119V2.99543C27 1.89339 26.1066 1 25.0046 1H15.3881C14.8589 1 14.3514 1.21023 13.9772 1.58445L1.58445 13.9772ZM13.319 24.2975C12.9284 24.688 12.2953 24.688 11.9047 24.2975L3.70254 16.0952C3.31202 15.7047 3.31202 15.0716 3.70254 14.681L15.0952 3.28833C15.2828 3.10079 15.5371 2.99543 15.8024 2.99543H24.0046C24.5568 2.99543 25.0046 3.44315 25.0046 3.99543V12.1976C25.0046 12.4629 24.8992 12.7172 24.7117 12.9047L13.319 24.2975Z" fill-rule="evenodd"/></svg>
+                                    Sales
+                                </div>
+                                <div v-if="route().current('sales')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                            </NavButton>
+                        </template>
+                        <template v-if="user?.web?.includes('specific.facility.maintenances')">
+                            <NavButton :href="route('specific.facility.maintenances')" :class="route().current('specific.facility.maintenances') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                                <div class="flex items-center gap-x-1.5">
+                                    <svg height="18px" width="18px" class="fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" data-name="Layer 1"><path d="M21.71,15.58l-4.52-4.51a6.85,6.85,0,0,0,.14-1.4A7.67,7.67,0,0,0,6.42,2.72a1,1,0,0,0-.57.74,1,1,0,0,0,.28.88l4.35,4.34-1.8,1.8L4.34,6.13a1,1,0,0,0-.88-.27,1,1,0,0,0-.74.56,7.67,7.67,0,0,0,7,10.91,6.85,6.85,0,0,0,1.4-.14l4.51,4.52a1,1,0,0,0,1.42,0,1,1,0,0,0,0-1.42l-4.9-4.9a1,1,0,0,0-.95-.26,5.88,5.88,0,0,1-1.48.2A5.67,5.67,0,0,1,4,9.67a6,6,0,0,1,.08-1L8,12.6a1,1,0,0,0,1.42,0L12.6,9.39A1,1,0,0,0,12.6,8L8.71,4.08a6.12,6.12,0,0,1,1-.08,5.67,5.67,0,0,1,5.66,5.67,5.88,5.88,0,0,1-.2,1.48,1,1,0,0,0,.26.95l4.9,4.9a1,1,0,0,0,1.42-1.42Z"/></svg>
+                                    Maintenance
+                                </div>
+                                <div v-if="route().current('specific.facility.maintenances')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                            </NavButton>
+                        </template>
                         <template v-if="user?.web?.includes('specific.healthchecks')">
                             <NavButton :href="route('specific.healthchecks')" :class="route().current('specific.healthchecks') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
                                 <div class="flex items-center gap-x-1.5">
@@ -394,21 +625,85 @@ onUnmounted(() => {
                                 <div v-if="route().current('specific.mammal.report')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                             </NavButton>
                         </template>
-                        <template v-if="user?.web?.includes('specific.bookings')">
-                            <NavButton :href="route('specific.bookings')" :class="route().current('specific.bookings') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                        <template v-if="user?.web?.includes('specific.pool.plan')">
+                            <NavButton :href="route('specific.pool.plan')" :class="route().current('specific.pool.plan') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
                                 <div class="flex items-center gap-x-1.5">
-                                    <svg height="18px" width="18px" class="fill-current" viewBox="0 0 56 56" id="Layer_1" version="1.1" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-                                        <g>
-                                        <path d="M28,39.1c-3.7,0-12.3,0.3-12.3,3c0,2.7,8.6,3,12.3,3s12.3-0.3,12.3-3C40.3,39.4,31.7,39.1,28,39.1z M28,43.2   c-5,0-8.3-0.6-9.7-1c1.4-0.5,4.7-1,9.7-1s8.3,0.6,9.7,1C36.3,42.7,33,43.2,28,43.2z"/>
-                                        <path d="M28,31.4c-14,0-25,4.7-25,10.8S14,53,28,53s25-4.7,25-10.8S42,31.4,28,31.4z M28,51c-13.8,0-23-4.6-23-8.8s9.2-8.8,23-8.8   s23,4.6,23,8.8S41.8,51,28,51z"/>
-                                        <path d="M28,35.3c-9,0-18.6,2.4-18.6,6.9c0,4.5,9.6,6.9,18.6,6.9s18.6-2.4,18.6-6.9C46.6,37.7,37,35.3,28,35.3z M28,47.1   c-10.3,0-16.6-2.9-16.6-4.9c0-2.1,6.3-4.9,16.6-4.9s16.6,2.9,16.6,4.9C44.6,44.2,38.3,47.1,28,47.1z"/>
-                                        <path d="M29.1,28.3c5,0,9.1-4.1,9.1-9c0-4.6-7.4-14.7-8.3-15.8C29.7,3.1,29.4,3,29.1,3c0,0,0,0,0,0c-0.3,0-0.6,0.1-0.8,0.4   C27.4,4.5,20,14.6,20,19.2C20,24.2,24.1,28.3,29.1,28.3z M29.1,5.7c2.5,3.5,7.1,10.5,7.1,13.5c0,3.9-3.2,7-7.1,7c-3.9,0-7-3.2-7-7   C22,16.2,26.6,9.2,29.1,5.7z"/>
-                                        <path d="M29.1,23.3c0.6,0,1-0.4,1-1s-0.4-1-1-1c-1.1,0-2-0.9-2-2c0-0.6-0.4-1-1-1s-1,0.4-1,1C25,21.4,26.8,23.3,29.1,23.3z"/>
-                                        </g>
+                                    <svg height="18px" width="18px" class="fill-current" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+                                        viewBox="0 0 496.559 496.559" style="enable-background:new 0 0 496.559 496.559;" xml:space="preserve">
+                                    <g>
+                                        <path d="M198.768,264.508v-33.53h99.021v33.433c14.955-8.267,32.782-10.669,49.513-7.283V58.933
+                                            c0-13.675-11.092-24.754-24.756-24.754c-13.669,0-24.757,11.08-24.757,24.754v40.019h-99.021V58.933
+                                            c0-13.675-11.088-24.754-24.757-24.754c-13.664,0-24.752,11.08-24.752,24.754v198.334
+                                            C165.986,253.92,183.829,256.314,198.768,264.508z M297.789,131.957v66.015h-99.021v-66.015H297.789z"/>
+                                        <path d="M70.334,316.768c5.028-5.012,13.766-5.02,18.794,0.009c17.503,17.487,47.979,17.471,65.45,0
+                                            c4.931-4.964,13.843-4.956,18.773-0.025l0.983,0.951c8.641,8.171,19.873,12.65,31.782,12.65c12.378,0,23.996-4.817,32.766-13.602
+                                            c4.98-4.987,13.778-4.979,18.758-0.008l0.987,0.935c17.547,16.648,47.315,16.262,64.527-0.901
+                                            c5.06-5.045,13.766-5.045,18.794-0.017c17.503,17.517,47.996,17.517,65.499-0.017c4.964-4.963,13.762-5.003,18.79,0.041
+                                            c18.05,18.017,47.434,17.992,65.482-0.008c6.448-6.44,6.448-16.892,0.017-23.337c-6.448-6.465-16.904-6.448-23.353-0.017
+                                            c-5.19,5.188-13.652,5.172-18.811,0.017c-17.39-17.398-48.076-17.446-65.511,0.016c-5,4.996-13.733,4.996-18.762-0.016
+                                            c-17.455-17.504-47.963-17.535-65.483,0c-5.028,5.012-13.762,5.012-18.79,0l-0.967-0.936
+                                            c-17.503-16.535-47.385-16.205-64.581,0.969c-4.931,4.947-13.749,4.972-18.745-0.025l-0.95-0.921
+                                            c-17.374-16.412-47.64-16.05-64.581,0.929c-4.931,4.947-13.745,4.964-18.741-0.016c-17.503-17.504-47.979-17.479-65.45-0.024
+                                            c-5.238,5.195-13.701,5.172-18.843,0.008c-6.443-6.432-16.904-6.448-23.352,0.017c-6.428,6.445-6.428,16.896,0.017,23.337
+                                            C22.889,334.793,52.252,334.801,70.334,316.768z"/>
+                                        <path d="M468.385,359.436c-5.19,5.19-13.652,5.174-18.811,0.017c-17.39-17.398-48.076-17.446-65.511,0.016
+                                            c-5,4.996-13.733,4.996-18.762-0.016c-17.455-17.512-47.963-17.528-65.483,0c-5.028,5.012-13.762,5.012-18.79,0l-0.967-0.935
+                                            c-17.503-16.528-47.385-16.213-64.581,0.967c-4.931,4.947-13.749,4.972-18.745-0.024l-0.95-0.918
+                                            c-17.374-16.424-47.64-16.045-64.581,0.926c-4.931,4.948-13.745,4.964-18.741-0.016c-17.503-17.503-47.979-17.479-65.45-0.024
+                                            c-5.238,5.206-13.701,5.165-18.843,0.008c-6.443-6.43-16.904-6.445-23.352,0.017c-6.428,6.445-6.428,16.898,0.017,23.337
+                                            c18.054,18.019,47.417,18.027,65.499-0.009c5.028-5.012,13.766-5.021,18.794,0.009c17.503,17.486,47.979,17.471,65.45,0
+                                            c4.931-4.964,13.843-4.955,18.773-0.025l0.983,0.953c8.641,8.17,19.873,12.651,31.782,12.651c12.378,0,23.996-4.82,32.766-13.604
+                                            c4.98-4.987,13.778-4.979,18.758-0.008l0.987,0.938c17.547,16.646,47.315,16.27,64.527-0.904c5.06-5.045,13.766-5.045,18.794-0.017
+                                            c17.503,17.52,47.996,17.52,65.499-0.017c4.964-4.963,13.762-5.004,18.79,0.041c18.05,18.027,47.434,17.986,65.482-0.008
+                                            c6.448-6.438,6.448-16.892,0.017-23.337C485.289,352.991,474.833,353.006,468.385,359.436z"/>
+                                        <path d="M468.385,425.452c-5.19,5.188-13.652,5.174-18.811,0.016c-17.39-17.398-48.076-17.447-65.511,0.016
+                                            c-5,4.996-13.733,4.996-18.762-0.016c-17.455-17.504-47.963-17.536-65.483,0c-5.028,5.012-13.762,5.012-18.79,0l-0.967-0.937
+                                            c-17.503-16.526-47.385-16.213-64.581,0.969c-4.931,4.939-13.749,4.979-18.745-0.024l-0.95-0.92
+                                            c-17.374-16.413-47.64-16.035-64.581,0.928c-4.931,4.939-13.745,4.973-18.741-0.016c-17.503-17.504-47.979-17.479-65.45-0.024
+                                            c-5.238,5.196-13.701,5.174-18.843,0.009c-6.443-6.433-16.904-6.449-23.352,0.016c-6.428,6.445-6.428,16.898,0.017,23.336
+                                            c18.054,18.02,47.417,18.027,65.499-0.008c5.028-5.012,13.766-5.02,18.794,0.008c17.503,17.495,47.979,17.463,65.45,0
+                                            c4.931-4.963,13.843-4.955,18.773-0.023l0.983,0.95c8.641,8.171,19.873,12.651,31.782,12.651c12.378,0,23.996-4.818,32.766-13.602
+                                            c4.98-4.98,13.778-4.988,18.758-0.008l0.987,0.934c17.547,16.641,47.315,16.27,64.527-0.902c5.06-5.043,13.766-5.043,18.794-0.016
+                                            c17.503,17.527,47.996,17.511,65.499-0.016c4.964-4.973,13.762-4.996,18.79,0.04c18.05,18.026,47.434,17.986,65.482-0.009
+                                            c6.448-6.438,6.448-16.891,0.017-23.336C485.289,419.002,474.833,419.019,468.385,425.452z"/>
+                                    </g>
                                     </svg>
                                     Pool Plan
                                 </div>
-                                <div v-if="route().current('specific.bookings')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                                <div v-if="route().current('specific.pool.plan')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                            </NavButton>
+                        </template>
+                        <template v-if="user?.web?.includes('specific.pool.report')">
+                            <NavButton :href="route('specific.pool.report')" :class="route().current('specific.pool.report') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold mb-4">
+                                <div class="flex items-center gap-x-1.5">
+                                    <svg height="18px" width="18px" class="fill-current" viewBox="0 0 24 24" version="1.1" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                                        <g id="Guides"/>
+                                        <g id="_x32_0"/>
+                                        <g id="_x31_9"/>
+                                        <g id="_x31_8"/>
+                                        <g id="_x31_7"/>
+                                        <g id="_x31_6"/>
+                                        <g id="_x31_5"/>
+                                        <g id="_x31_4"/>
+                                        <g id="_x31_3"/>
+                                        <g id="_x31_2"/>
+                                        <g id="_x31_1"/>
+                                        <g id="_x31_0"/>
+                                        <g id="_x30_9"/>
+                                        <g id="_x30_8"/>
+                                        <g id="_x30_7"/>
+                                        <g id="_x30_6"/>
+                                        <g id="_x30_5"/>
+                                        <g id="_x30_4"/>
+                                        <g id="_x30_3"/>
+                                        <g id="_x30_2"/>
+                                        <g id="_x30_1">
+                                        <path d="M12,10V7c0-0.5522461-0.4477539-1-1-1s-1,0.4477539-1,1v1H7V7c0-0.5522461-0.4477539-1-1-1S5,6.4477539,5,7v4.0474243   C2.5471802,11.9343262,2,13.1233521,2,14c0,2.7480469,5.1835938,4,10,4s10-1.2519531,10-4S16.8164063,10,12,10z M10,10v1H7v-1H10z    M12,16c-5.2495117,0-8-1.4858398-8-2c0-0.0703125,0.2016602-0.4047852,1-0.7915039V14c0,0.5522461,0.4477539,1,1,1   s1-0.4477539,1-1v-1h3v1c0,0.5522461,0.4477539,1,1,1s1-0.4477539,1-1v-2c5.2490234,0,8,1.4858398,8,2S17.2490234,16,12,16z"/>
+                                        </g>
+                                    </svg>
+                                    Pool Report
+                                </div>
+                                <div v-if="route().current('specific.pool.report')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                             </NavButton>
                         </template>
                     </div>
@@ -455,7 +750,6 @@ onUnmounted(() => {
                     </div>
                 </div>
             </div>
-            <!-- Profile -->
             <div class="border-t border-white/20 p-6 grid grid-cols-1 gap-y-2">
                 <div class="flex items-center py-2">
                     <img :class="showset ? 'ring-2 ring-teal-400' : ''" :src="`https://ui-avatars.com/api/?background=2DD4BF&color=ffff&name=${user?.division}`" class="h-12 w-12 rounded-xl object-cover border-2 border-sky-600">
@@ -468,12 +762,10 @@ onUnmounted(() => {
                         </p>
                     </div>
                     <button @click="showset = !showset" type="button" class="flex max-w-max max-h-max items-center justify-center rounded-lg text-[#8FA2B6] transition hover:bg-white/10 hover:text-white">
-                        <svg class="fill-current" width="20px" height="20px" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M10.1025513,12.7783485 L16.8106554,6.0794438 C17.0871744,5.80330401 17.5303978,5.80851813 17.8006227,6.09108986 C18.0708475,6.37366159 18.0657451,6.82658676 17.7892261,7.10272655 L10.5858152,14.2962587 C10.3114043,14.5702933 9.87226896,14.5675493 9.60115804,14.2901058 L2.2046872,6.72087106 C1.93149355,6.44129625 1.93181183,5.98834118 2.20539811,5.7091676 C2.47898439,5.42999401 2.92223711,5.43031926 3.19543076,5.70989407 L10.1025513,12.7783485 Z"/>
-                        </svg>
+                        <CircleChevronUp size="25" :class="!showset ? 'rotate-0' : 'rotate-180'" class="transition-all duration-300" />
                     </button>
                 </div>
-                <Transition name="nested" :duration="600">
+                <Transition name="nested" :duration="{ enter: 900, leave: 900 }">
                     <div v-if="showset" class="grid grid-cols-1 gap-y-2">
                         <NavButton :href="route('profile.edit')" :class="route().current('profile.edit') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold menu-item">
                             <div class="flex items-center gap-x-1.5">
@@ -481,6 +773,13 @@ onUnmounted(() => {
                                 Profile
                             </div>
                             <div v-if="route().current('profile.edit')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
+                        </NavButton>
+                        <NavButton :href="route('user.history', user?.user?.id)" :class="route().current('user.history') ? 'bg-[#0B3A63] text-[#39BEFF] shadow-lg shadow-cyan-500/10' : 'text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white'" class="relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold menu-item">
+                            <div class="flex items-center gap-x-1.5">
+                                <svg class="fill-current" width="18px" height="18px" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><path d="M391.69 15.94c-16.368.073-31 5.07-41.975 16.044L73.83 307.87c4.225-.493 8.42-.613 12.56-.372 3.104.18 6.177.564 9.21 1.14 13.84 2.63 26.617 8.977 37.984 17.714 27.167-24.11 141.885-119.71 141.885-119.71-40.545 46.737-88.255 89.892-120.536 140.76.593.734 1.195 1.46 1.775 2.205 15.83 20.355 26.67 45.27 29.923 69.563.955 7.135 1.235 14.277.74 21.23l181.06-181.06-7.742-4.647c-.48.215-.962.43-1.493.647l-45.254 22.627 45.254-45.254c0 .09.02.18.026.27l.072-.12 43.52 26.114c1.272-5.898 3.794-11.413 7.824-16.05 4.662-5.37 11.21-9.078 19-10.74l-26.124-43.542 15.435-9.262 11.04 18.4 42.762-42.762c21.036-21.035 26.396-41.327 23.27-60.39-1.63-9.942-5.823-19.683-11.913-28.747l-72.876 72.875 63.522-84.697c-3.586-3.89-7.52-7.585-11.752-11.03-8.926-7.268-19.102-13.37-29.695-17.936.182.177.37.35.55.527l-56.567 33.942 21.668-43.337c-1.333-.107-2.66-.187-3.974-.233-1.106-.04-2.205-.055-3.297-.05zm43.593 233.36c-5.373.6-8.696 2.71-11.058 5.43-2.093 2.41-3.55 5.79-4.127 9.872 4.65-.945 7.952-2.652 10.228-4.928 2.3-2.3 4.02-5.645 4.957-10.375zM81.69 325.282c-15.297-.065-31.403 6.298-48.342 23.08-14.82 15.01-19.83 34.54-17.672 55.385 2.17 20.985 12 42.9 26.424 59.945 2.267 2.68 4.655 5.22 7.125 7.633 3.784-12.452 22.964-33.344 33.912-49.724-7.955 21.334-13.49 43.014-12.62 65.61 7.806 4.22 16.034 7.09 24.415 8.25 19.47 2.693 40.22-3.064 61.29-23.92 11.398-11.606 15.307-29.53 12.57-49.983-2.76-20.61-12.425-43.073-26.292-60.902-13.867-17.83-31.744-30.818-50.262-34.338-3.472-.66-6.987-1.022-10.547-1.037zm-8.21 19.8a73.833 55.395 45 0 1 60.14 26.034 73.833 55.395 45 0 1 13.038 91.377 73.833 55.395 45 0 1-46.732 11.692 61.463 48 45 0 0 29.154-11.608 61.463 48 45 0 0-9.52-77.4 61.463 48 45 0 0-77.402-9.522 61.463 48 45 0 0-11.62 29.147A73.833 55.395 45 0 1 42.24 358.08a73.833 55.395 45 0 1 31.237-12.998z"/></svg>
+                                History
+                            </div>
+                            <div v-if="route().current('user.history')" class="absolute right-5 h-2 w-2 rounded-full bg-cyan-400"/>
                         </NavButton>
                         <DropdownLink :href="route('logout')" method="post" as="button" class="text-[#AEBBC9] transition hover:bg-[#0B2E4B] hover:text-white relative flex justify-between h-12 w-full items-center rounded-xl  px-4 font-semibold menu-item">
                             Log Out
@@ -492,9 +791,7 @@ onUnmounted(() => {
                 </Transition>
             </div>
         </aside>
-        <!-- Content -->
         <div class="flex flex-1 flex-col overflow-hidden bg-[#F3F8FF]">
-            <!-- Header -->
             <header class="sticky top-0 z-30 flex p-3 items-center justify-between bg-white shadow-lg px-5 lg:px-6">
                 <div class="flex items-center gap-4">
                     <button  @click="openSidebar"  class="max-w-max max-h-max p-1 rounded-lg text-xl transition bg-[#0B3A63] hover:bg-[#0B2E4B] lg:hidden active:scale-95">
@@ -505,11 +802,91 @@ onUnmounted(() => {
                 <div class="md:hidden">
                     <slot name="search" />
                 </div>
-                <div class="flex items-center gap-x-3">
-                    <button class="flex h-11 w-11 items-center justify-center rounded-xl border border-[#DCE8F5] bg-white transition hover:bg-slate-50">
-                        🔔
-                    </button>
-                    <img  :src="user?.user?.profile ? `storage/${user?.user?.profile}` : `https://ui-avatars.com/api/?background=2DD4BF&color=fff&name=${user?.user?.name}`"  class="h-11 w-11 rounded-xl object-cover border-2">
+                <div class="flex items-center gap-x-3">   
+                    <div class="relative" data-notification-popup>
+                        <button type="button" @click.stop="toggleNotifications" :aria-expanded="showNotifications" aria-label="Buka notifikasi" class="relative flex size-10 sm:size-11 items-center justify-center rounded-xl border border-amber-200/80 bg-amber-50/70 text-slate-700 transition hover:bg-amber-100 active:scale-95">
+                            <Bell class="size-5" :class="showNotifications ? 'text-amber-600' : 'text-slate-700'" />
+                            <span v-if="unreadCount" class="absolute right-2 top-2 size-2.5 rounded-full border-2 border-amber-50 bg-orange-500"/>
+                        </button>
+                        <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="translate-y-2 opacity-0 scale-[0.98]" enter-to-class="translate-y-0 opacity-100 scale-100" leave-active-class="transition duration-150 ease-in" leave-from-class="translate-y-0 opacity-100 scale-100" leave-to-class="translate-y-2 opacity-0 scale-[0.98]">
+                            <section v-if="showNotifications" aria-label="Daftar notifikasi" class="absolute right-0 top-full z-50 mt-3 flex max-h-[min(34rem,75dvh)] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/10 sm:w-80 md:w-[20.5rem] lg:w-[22rem]">
+                                <!-- Header -->
+                                <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-3 sm:px-4">
+                                    <div class="flex min-w-0 items-center gap-2">
+                                        <h2 class="truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                                            latest notification
+                                        </h2>
+                                        <span v-if="unreadCount" class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                            {{ unreadCount }} new
+                                        </span>
+                                    </div>
+                                    <button v-if="unreadCount" type="button" @click="markAllAsRead" :disabled="loading || loadingall" class="shrink-0 text-xs font-medium text-cyan-600 transition hover:text-cyan-800">
+                                        <template v-if="loadingall">
+                                            <LoaderCircle size="15" class="text-slate-500 animate-spin" />
+                                        </template>
+                                        <template v-else>
+                                            Mark all as read
+                                        </template>
+                                    </button>
+                                </div>
+                                <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain sidebar-scroll">
+                                    <div v-for="item in notifications" :key="item.id" type="button" :class="item.read ? 'bg-white' : 'bg-slate-50/40'" class="flex w-full gap-2.5 border-b border-slate-100 px-3 py-3 text-left transition hover:bg-slate-50 sm:px-4">
+                                        <!-- Avatar -->
+                                        <div class="relative size-8 shrink-0 sm:size-9">
+                                            <img :src="item?.profile ? `/storage/${item?.profile}` : `https://ui-avatars.com/api/?background=2DD4BF&color=fff&name=${item?.name}`" :alt="item.name" class="size-full rounded-full border border-slate-200 object-cover" loading="lazy"/>
+                                            <span v-if="!item.read" class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 bg-rose-500 border-white"/>
+                                        </div>
+
+                                        <!-- Content -->
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <p class="min-w-0 truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                                                    {{ item.name }}
+                                                </p>
+                                                <span class="shrink-0 pt-0.5 text-[0.625rem] text-slate-400 sm:text-xs">
+                                                    {{ item.time }}
+                                                </span>
+                                            </div>
+                                            <div class="mt-1 flex items-start justify-between gap-2">
+                                                <span class="inline-block max-w-full truncate rounded border border-cyan-100 bg-cyan-50 px-1.5 py-0.5 text-[0.625rem] font-medium text-teal-700">
+                                                    {{ item.division }}
+                                                </span>
+                                                <button v-if="!item?.read" type="button" @click="markAsRead(item)" :disabled="loading === item?.id" class="shrink-0 text-xs font-medium text-cyan-600 transition hover:text-cyan-800">
+                                                    <template v-if="loading === item?.id">
+                                                        <LoaderCircle size="15" class="text-slate-500 animate-spin" />
+                                                    </template>
+                                                    <template v-else>
+                                                        Mark as read
+                                                    </template>
+                                                </button>
+                                            </div>
+                                            <div class="mt-1.5">
+                                                <p :class="item?.read ? 'text-slate-400' : 'text-slate-500'" class="line-clamp-2 text-xs leading-relaxed">
+                                                    {{ item.message }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Empty state -->
+                                    <div v-if="!notifications.length" class="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                                        <Bell class="size-8 text-slate-300" />
+                                        <p class="text-sm font-medium text-slate-600">
+                                            No notification yet
+                                        </p>
+                                        <p class="text-xs text-slate-400">
+                                            Latest notifications will appear here.
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link :href="user?.web?.includes('specific.notification') ? route('specific.notification') : route('dashboard')" class="flex shrink-0 items-center justify-center gap-1 border-t border-slate-100 bg-slate-50/80 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 sm:text-sm">
+                                    Preview all notifications
+                                    <ChevronRight class="size-4" />
+                                </Link>
+                            </section>
+                        </Transition>
+                    </div>
+                    <img  :src="user?.user?.profile ? `/storage/${user?.user?.profile}` : `https://ui-avatars.com/api/?background=2DD4BF&color=fff&name=${user?.user?.name}`"  class="h-11 w-11 rounded-xl object-cover border-2">
                     <div class="hidden lg:block">
                         <h4 class="font-semibold text-[#0F2742]">
                             {{ user?.user?.name }}
@@ -520,7 +897,6 @@ onUnmounted(() => {
                     </div>
                 </div>
             </header>
-            <!-- Main -->
             <main class="flex-1 overflow-y-auto p-5 lg:p-8 content-scroll bg-gradient scroll-smooth">
                 <slot/>
             </main>
@@ -607,7 +983,7 @@ onUnmounted(() => {
 }
 .nested-enter-active,
 .nested-leave-active {
-    transition: all 0.3s ease-in-out;
+    transition: all 0.9s ease-in-out;
 }
 
 .nested-enter-active .menu-item,
@@ -624,6 +1000,9 @@ onUnmounted(() => {
 .nested-enter-active .menu-item:nth-child(2) {
     transition-delay: 300ms;
 }
+.nested-enter-active .menu-item:nth-child(3) {
+    transition-delay: 600ms;
+}
 
 
 /* LEAVE (dari bawah ke atas) */
@@ -633,10 +1012,13 @@ onUnmounted(() => {
 }
 
 .nested-leave-active .menu-item:nth-child(1) {
-    transition-delay: 300ms;
+    transition-delay: 600ms;
 }
 
 .nested-leave-active .menu-item:nth-child(2) {
+    transition-delay: 300ms;
+}
+.nested-leave-active .menu-item:nth-child(3) {
     transition-delay: 0ms;
 }
 </style>

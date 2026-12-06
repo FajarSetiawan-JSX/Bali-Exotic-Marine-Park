@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['basic_information_id', 'mamal_id', 'diet', 'breathe', 'faces', 'floating', 'attentive', 'skin', 'eyes', 'remark'])]
+#[Fillable(['basic_information_id', 'mamal_id', 'breathe', 'feces', 'floating', 'attentive', 'skin', 'eyes', 'remark'])]
 class MamalsReport extends Model
 {
     public function basic(): BelongsTo

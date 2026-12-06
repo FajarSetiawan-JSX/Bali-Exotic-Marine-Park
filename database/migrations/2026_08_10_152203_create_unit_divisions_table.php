@@ -14,11 +14,13 @@ return new class extends Migration
         Schema::create('unit_divisions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('unit_id')->constrained(
-                table: 'units', indexName: 'divisions_unit_id'
-            );
+                table: 'units',
+                indexName: 'divisions_unit_id'
+            )->cascadeOnUpdate()->restrictOnDelete();
             $table->foreignId('division_id')->constrained(
-                table: 'divisions', indexName: 'units_division_id'
-            );
+                table: 'divisions',
+                indexName: 'units_division_id'
+            )->cascadeOnUpdate()->restrictOnDelete();
             $table->timestamps();
         });
     }

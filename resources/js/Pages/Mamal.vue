@@ -1,5 +1,4 @@
 <script setup>
-import SearchAnimation from '@/Components/SearchAnimation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { ArrowLeft, Box, SquarePen, Trash, Plus, Waves } from "lucide-vue-next";
@@ -10,12 +9,14 @@ import axios from 'axios';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import Card from '@/Components/Layout/Admin/Mamal/Card.vue';
 import Create from '@/Components/Layout/Admin/Mamal/Create.vue';
-import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 import LoadingCard from '@/Components/LoadingCard.vue';
 import Update from '@/Components/Layout/Admin/Mamal/Update.vue';
 import Delete from '@/Components/Layout/Admin/Mamal/Delete.vue';
+import { useCounter } from '@/Helper/counter';
 
 const search = ref('');
+const counter = useCounter();
+const props = defineProps(['total']);
 const modalcreate = ref(false);
 const modalupdate = ref(false);
 const modaldelete = ref(false);
@@ -107,6 +108,7 @@ const handleClickOutside = () => {
 }
 onMounted(()=>{
     get();
+    counter.start(props?.total, 50);
     document.addEventListener('click', handleClickOutside);
 })
 onBeforeUnmount(() => {
@@ -144,9 +146,9 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="text-white flex items-center justify-center">
                         <div>
-                            <h1 class="text-5xl font-semibold text-center">22</h1>
+                            <h1 class="text-5xl font-semibold text-center">{{ counter.count }}</h1>
                             <p class="text-sm text-center">Total Mammals</p>
-                            <button type="button" @click="modalcreate = true" class="my-5 bg-sky-500 px-7 py-2 rounded-lg text-black hover:bg-sky-400 active:scale-95 transition-all duration-300 text-sm">Add New Mammal</button>
+                            <button data-aos="zoom-in" type="button" @click="modalcreate = true" class="my-5 bg-sky-500 px-7 py-2 rounded-lg text-black hover:bg-sky-400 active:scale-95 transition-all duration-300 text-sm">Add New Mammal</button>
                         </div>
                     </div>
                 </div>
@@ -154,8 +156,8 @@ onBeforeUnmount(() => {
         </section>
 
         <section class="flex items-center justify-between font-second my-5">
-            <h3 class="text-lg font-semibold">Our Mamals</h3>
-            <h4 class="text-sm text-slate-500">2 mamals in collection</h4>
+            <h3 data-aos="fade-right" class="text-lg font-semibold">Our Mamals</h3>
+            <h4 data-aos="fade-left" class="text-sm text-slate-500">{{ props?.total }} mamals in collection</h4>
         </section>
 
         <section>

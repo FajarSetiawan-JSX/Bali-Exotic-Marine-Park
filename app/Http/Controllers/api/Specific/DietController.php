@@ -24,6 +24,11 @@ class DietController extends Controller
         if ($request->filled('from') || $request->filled('to')) {
             $diets = $diets->whereBetween('created_at', [$request->from, $request->to]);
         }
+        if ($request->filled('today') && $request->today == 'true') {
+            $diets = $diets->whereHas('basic.date', function ($query) {
+                $query->whereDate('date', now()->toDateString());
+            });
+        }
         return GetDietPlansResource::collection($diets->paginate(6)->withQueryString());
     }
 
@@ -38,7 +43,6 @@ class DietController extends Controller
             'gelatin' => 'required|decimal:0,2|min:0|max:1000',
             'selar'   => 'required|decimal:0,2|min:0|max:1000',
             'layang'  => 'required|decimal:0,2|min:0|max:1000',
-            'total'   => 'required|decimal:0,2|min:0|max:1000',
         ], [
             'required' => ':attribute is required.',
             'exists'   => ':attribute is invalid.',
@@ -54,7 +58,6 @@ class DietController extends Controller
                 'gelatin' => $valid['gelatin'],
                 'selar' => $valid['selar'],
                 'layang' => $valid['layang'],
-                'total' => $valid['total']
             ]);
             $data->load(['basic.templete.user', 'basic.date', 'mamal', 'approve.basic.templete.user', 'approve.execute']);
             $user = Auth::user();
@@ -93,7 +96,6 @@ class DietController extends Controller
             'gelatin' => 'required|decimal:0,2|min:0|max:1000',
             'selar'   => 'required|decimal:0,2|min:0|max:1000',
             'layang'  => 'required|decimal:0,2|min:0|max:1000',
-            'total'   => 'required|decimal:0,2|min:0|max:1000',
         ], [
             'required' => ':attribute is required.',
             'exists'   => ':attribute is invalid.',
@@ -105,6 +107,12 @@ class DietController extends Controller
         if (!$diet) {
             return response()->json(['message' => 'Diet plan ID not found!'], 404);
         }
+        if ($diet?->approve()->exists()) {
+            $lastApprove = $diet?->approve()->latest()->first();
+            if ($lastApprove->approve) {
+                return response()->json(['message' => 'Diet plan has been approved, cannot update!'], 409);
+            }
+        }
         DB::beginTransaction();
         try {
             $diet->update([
@@ -112,8 +120,13 @@ class DietController extends Controller
                 'gelatin' => $valid['gelatin'],
                 'selar' => $valid['selar'],
                 'layang' => $valid['layang'],
-                'total' => $valid['total']
             ]);
+            if ($diet?->approve()->exists()) {
+                $lastApprove = $diet?->approve()->latest()->first();
+                $lastApprove->update([
+                    'revised' => true
+                ]);
+            }
             $diet->load(['basic.templete.user', 'basic.date', 'mamal', 'approve.basic.templete.user', 'approve.execute.basic.templete.user']);
             $user = Auth::user();
             $user->log()->create([
@@ -136,26 +149,30 @@ class DietController extends Controller
     public function approve(Request $request, $id)
     {
         $valid = Validator::make($request->all(), [
-            'basic' => 'required|exists:basic_information,id'
+            'basic' => 'required|exists:basic_information,id',
+            'approve' => 'required|boolean'
         ], [
             'required' => 'Basic information is required',
-            'exists' => 'Basic information does not exists'
+            'exists' => 'Basic information does not exists',
+            'boolean' => 'Approve must be a boolean value'
         ])->validate();
         $diet = DietPlan::where('id', '=', $id)->with(['basic.templete.user', 'basic.date', 'mamal', 'approve.basic.templete.user', 'approve.execute.basic.templete.user'])->first();
         if (!$diet) {
             return response()->json(['message' => 'Diet plan ID not found!'], 404);
         }
-        if ($diet->approve()->exists()) {
+        if ($diet->approve()->latest()->first()?->approve) {
             return response()->json(['message' => 'Diet plan has been approved'], 409);
         }
         DB::beginTransaction();
         try {
             $diet->approve()->create([
-                'basic_information_id' => $valid['basic']
+                'basic_information_id' => $valid['basic'],
+                'approve' => $valid['approve'],
             ]);
+            $diet->load(['basic.templete.user', 'basic.date', 'mamal', 'approve.basic.templete.user', 'approve.execute']);
             $user = Auth::user();
             $user->log()->create([
-                'log' => $user->name .  ' Approved diet plan at ' . now()
+                'log' => $user->name .  ' ' . $valid['approve'] ? 'Approved' : 'Rejected' . ' diet plan at ' . now()
             ]);
             DB::commit();
             return new GetDietPlanResource($diet);
@@ -171,13 +188,13 @@ class DietController extends Controller
         }
     }
 
-    public function execute($id, Request $request){
+    public function execute($id, Request $request)
+    {
         $valid = Validator::make($request->all(), [
             'basic' => 'required|exists:basic_information,id',
             'gelatin' => 'required|decimal:0,2|min:0|max:1000',
             'selar'   => 'required|decimal:0,2|min:0|max:1000',
             'layang'  => 'required|decimal:0,2|min:0|max:1000',
-            'total'   => 'required|decimal:0,2|min:0|max:1000',
         ], [
             'required' => ':attribute is required.',
             'exists'   => ':attribute is invalid.',
@@ -189,27 +206,27 @@ class DietController extends Controller
         if (!$diet) {
             return response()->json(['message' => 'Diet plan ID not found!'], 404);
         }
-        if (!$diet->approve()->exists()) {
-            return response()->json(['message' => 'Please approve the diet plan first'], 409);
+        $approve = $diet?->approve()->latest()->first();
+        if (!$approve || !$approve->approve) {
+            return response()->json(['message' => 'Diet plan has not been approved yet.'], 409);
         }
-        if ($diet->approve->execute) {
+        if ($approve?->execute) {
             return response()->json([
                 'message' => 'Diet plan has already been executed.'
             ], 409);
         }
         DB::beginTransaction();
         try {
-            $diet->approve->execute()->create([
+            $approve->execute()->create([
                 'basic_information_id' => $valid['basic'],
                 'gelatin' => $valid['gelatin'],
                 'selar' => $valid['selar'],
                 'layang' => $valid['layang'],
-                'total' => $valid['total']
             ]);
             $diet->load(['basic.templete.user', 'basic.date', 'mamal', 'approve.basic.templete.user', 'approve.execute.basic.templete.user']);
             $user = Auth::user();
             $user->log()->create([
-                'log' => $user->name .  ' Create new diet plan at ' . now()
+                'log' => $user->name .  ' Execute intake diet plan at ' . now()
             ]);
             DB::commit();
             return new GetDietPlanResource($diet);

@@ -11,6 +11,7 @@ const emit = defineEmits(['close', 'success']);
 const props = defineProps(['programcategories', 'bookingmethodes', 'basic']);
 const show = ref(false);
 const loading = ref(false);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 const form = ref({
     basic: props?.basic?.id,
     name: '',
@@ -42,7 +43,13 @@ async function create() {
         err.value = {};
         loading.value = true;
         const response = await axios.post(route('specific.booking.store'), form.value);
-        emit('success', response?.data?.data);
+        const methode = props?.bookingmethodes?.find((item) => { return item?.id == form.value?.booking});
+        let data = null;
+        if(response?.data?.data?.activity == today)
+        {
+            data = response?.data?.data;
+        }
+        emit('success', form.value?.name, form.value?.payment, methode?.name, form.value?.order?.length, data);
     }catch(error){
         if(error?.response?.status == 422){
             err.value = error?.response?.data?.errors;

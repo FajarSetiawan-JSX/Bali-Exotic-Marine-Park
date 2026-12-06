@@ -42,9 +42,9 @@ onMounted(()=>{
                 <div class="flex items-start justify-between">
                     <div>
                         <h2 class="text-xl font-bold text-slate-900">
-                            Create new program
+                            Create new program core
                         </h2>
-                        <p class="text-sm text-slate-500">Add a new program.</p>
+                        <p class="text-sm text-slate-500">Add a new program core.</p>
                     </div>
                     <button type="button" @click="emit('close')" class="rounded-lg p-2 transition hover:bg-slate-100">
                         <X size="20" />

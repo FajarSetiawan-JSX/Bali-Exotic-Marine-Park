@@ -19,8 +19,20 @@ class AccessWebController extends Controller
      */
     public function index(Request $request, $id)
     {
-        $access = Permission_web::where('division_position_id', '=', $id)->with(['web.methode'])->paginate(6)->withQueryString();
-        return GetWebAccessResource::collection($access);
+        $access = Permission_web::where('division_position_id', '=', $id)->with(['web.methode']);
+        if($request->filled('scope')){
+            $scope = $request->scope;
+            $access = $access->whereHas('web', function($q)use($scope){
+                $q->where('scope', '=', $scope);
+            });
+        }
+        if($request->filled('search')){
+            $cari = $request->search;
+            $access = $access->whereHas('web', function($q)use($cari){
+                $q->where('route', 'like', '%' . $cari . '%');
+            });
+        }
+        return GetWebAccessResource::collection($access->paginate(6)->withQueryString());
     }
 
     /**

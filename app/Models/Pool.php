@@ -13,4 +13,9 @@ class Pool extends Model
     {
         return $this->hasMany(WaterQuality::class, 'pool_id');
     }
+
+    public function poolplan(): HasMany
+    {
+        return $this->hasMany(PoolPlan::class, 'pool_id');
+    }
 }

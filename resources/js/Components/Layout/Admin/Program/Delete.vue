@@ -33,7 +33,7 @@ onMounted(()=>{
         <section @click.stop data-aos="zoom-in" class="p-3 rounded-lg border-2 border-slate-300 bg-black mx-3 max-w-md">
             <TriangleAlert data-aos="zoom-in" data-aos-delay="500" size="50" class="text-red-500 mx-auto" />
             <h1 data-aos="fade-up" data-aos-delay="500" class="text-white font-second text-lg text-center">Delete Program</h1>
-            <p data-aos="fade-down" data-aos-delay="500" class="text-center text-sm text-white/80">Are you sure want to delete the {{ props?.data?.name }} program? Deleting the program means you are deleting the entire program associated with the booking.</p>
+            <p data-aos="fade-down" data-aos-delay="500" class="text-center text-sm text-white/80">Are you sure want to delete the {{ props?.data?.name }} program core? Deleting the program core means you are deleting the entire program associated with the booking.</p>
             <form action="" @submit.prevent="hapus" class="font-second text-black my-2">
                 <Transition name="zoom">
                     <button v-if="show" type="submit" :disabled="loading" :class="loading ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-red-600 transition-all duration-500'" class="py-1.5 my-4 rounded-lg bg-red-500 w-full text-white active:scale-95 flex items-center justify-center gap-x-0.5">

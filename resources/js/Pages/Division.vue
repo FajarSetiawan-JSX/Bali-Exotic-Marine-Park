@@ -5,9 +5,9 @@ import Create from '@/Components/Layout/Admin/Division/Create.vue';
 import LoadingCard from '@/Components/LoadingCard.vue';
 import SearchAnimation from '@/Components/SearchAnimation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head } from '@inertiajs/vue3';
-import { ArrowLeft, Split } from "lucide-vue-next";
-import { ref } from 'vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ArrowLeft, Split, Trash, SquarePen, Workflow } from "lucide-vue-next";
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { onMounted } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
@@ -17,6 +17,11 @@ import Delete from '@/Components/Layout/Admin/Division/Delete.vue';
 import { Doughnut } from 'vue-chartjs'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
 import Empty from '@/Components/Empty.vue';
+import vSelect from 'vue-select';
+import 'vue-select/dist/vue-select.css';
+import SearchLoad from '@/Components/SearchLoad.vue';
+import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
+
 ChartJS.register( BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend)
 
 const units = [4,3];
@@ -60,11 +65,13 @@ const Options = {
 }
 const props = defineProps(['units', 'Positions', 'WorkTime', 'time', 'Totaldivisi', 'levels', 'count']);
 const search = ref('');
+const lv = ref('');
+const unt = ref('');
 const modalcreate = ref(false);
 const modalupdate = ref(false);
 const modaldelete = ref(false);
 const loading = ref(false);
-
+const openMenu = ref(null);
 const divisions = ref([]);
 const pagination = ref({});
 const division = ref({});
@@ -74,12 +81,13 @@ async function get(page = 1) {
         const response = await axios.get(route('super.admin.division.index'), {
             params: {
                 page: page,
-                search: search.value
+                search: search.value,
+                level: lv?.value?.id ?? '',
+                unit: unt?.value?.id ?? ''
             }
         })
-        console.log(response?.data);
-        pagination.value = response?.data?.meta;
-        divisions.value = response?.data?.data;
+        pagination.value = response?.data?.meta ?? {};
+        divisions.value = response?.data?.data ?? [];
     }catch(error){
         eror(error?.response?.status, error?.response?.data?.message);
     }finally{
@@ -101,6 +109,22 @@ function prev(page){
         get(page)
     }
 }
+watch(() => lv.value, (newfilter) => {
+    setTimeout(() => {
+        get();
+    }, 500);
+}, {immediate:true});
+watch(() => unt.value, (newfilter) => {
+    setTimeout(() => {
+        get();
+    }, 500);
+}, {immediate:true});
+watch(() => search.value, () => {
+    setTimeout(() => {
+        get();
+    }, 500);
+}, {immediate:true});
+
 function handleopendelete(data){
     division.value = data;
     modaldelete.value = true;
@@ -137,6 +161,15 @@ function handlesuccessdelete(){
     division.value = {}
     //get()
 }
+function toggleMenu(id) {
+    openMenu.value = openMenu.value === id ? null : id;
+}
+function closeMenu() {
+    openMenu.value = null;
+}
+const handleClickOutside = () => {
+    closeMenu()
+}
 onMounted(()=>{
     get();
     setTimeout(() => {
@@ -150,6 +183,10 @@ onMounted(()=>{
             ]
         }
     }, 100);
+    document.addEventListener('click', handleClickOutside);
+})
+onBeforeUnmount(() => {
+    document.removeEventListener('click', handleClickOutside);
 })
 </script>
 
@@ -194,54 +231,162 @@ onMounted(()=>{
             </div>
         </section>
 
-        <div class="grid grid-cols-1 gap-2 md:grid-cols-2 bg-white p-3 my-5 border-1 border-slate-200">
-            <div>
-                <SearchAnimation placeholder="Search name" v-model="search">
-                    <template #search>
-                        <svg width="18px" height="18px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M17 17L22 22M19.5 10.75C19.5 15.5825 15.5825 19.5 10.75 19.5C5.91751 19.5 2 15.5825 2 10.75C2 5.91751 5.91751 2 10.75 2C15.5825 2 19.5 5.91751 19.5 10.75Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </template>
+        <section class="my-3.5 relative overflow-visible bg-white">
+            <div class="flex items-center justify-between flex-wrap gap-3 bg-white p-3 rounded-t-lg">
+                <SearchLoad v-model="search" :placeholder="'Search division name'" class="w-sm hidden md:block" />
+                <div class="flex gap-x-2 items-center justify-end">
+                    <vSelect v-model="lv" :options="props?.levels" label="level" class="division-select" placeholder="Level user" />
+                    <vSelect v-model="unt" :options="props?.units" label="name" class="division-select" placeholder="Unit" />
+                </div>
+            </div>
+            <div class="overflow-x-scroll bg-white my-4">
+                <table class="w-full text-sm text-left text-gray-500">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-4 py-4">No</th>
+                            <th scope="col" class="px-4 py-3">Name</th>
+                            <th scope="col" class="px-4 py-3">Unit</th>
+                            <th scope="col" class="px-4 py-3">Level</th>
+                            <th scope="col" class="px-4 py-3">Members</th>
+                            <th scope="col" class="px-4 py-3">
+                                <span class="sr-only">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-if="loading">
+                            <tr>
+                                <td colspan="6">
+                                    <div class="my-5">
+                                        <LoadingPrimary />
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                        <template v-else>
+                            <template v-if="divisions.length > 0">
+                                <tr v-for="(division, index) in divisions" :key="division?.id" class="border-b">
+                                    <th scope="row" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</th>
+                                    <td class="px-4 py-3">{{ division?.name }}</td>
+                                    <td class="px-4 py-3">{{ division?.unit }}</td>
+                                    <td class="px-4 py-3">{{ division?.level }}</td>
+                                    <td class="px-4 py-3">{{ division?.total }} Members</td>
+                                    <td class="px-4 py-3 flex items-center justify-end relative">
+                                        <button @click.stop="toggleMenu(division?.id)" class="inline-flex items-center text-sm font-medium hover:bg-gray-100 p-1.5 text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none" type="button">
+                                            <svg class="w-5 h-5" aria-hidden="true" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                                            </svg>
+                                        </button>
+                                        <div v-if="openMenu === division?.id" @click.stop class="absolute right-13 bottom-0  z-[99] w-44 bg-white rounded divide-y divide-gray-100 shadow">
+                                            <ul class="py-1 text-sm">
+                                                <li>
+                                                    <button @click="handleopenupdate(division)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-yellow-600 transition hover:bg-yellow-100">
+                                                        <SquarePen size="15" class="text-yellow-500" />
+                                                        Update
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <Link :href="route('super.admin.division.position', division?.slug)" class="flex w-full items-center gap-x-2 py-2 px-4 text-emerald-600 transition hover:bg-emerald-100">
+                                                        <Workflow class="h-4 w-4 text-emerald-500" />
+                                                        <span class="font-medium">
+                                                            Positions
+                                                        </span>
+                                                    </Link>
+                                                </li>
+                                                <li>
+                                                    <button @click="handleopendelete(division)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-red-600 hover:bg-red-50">
+                                                        <Trash size="15" class="text-red-500" />
+                                                        Delete
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template v-else>
+                                <tr>
+                                    <td colspan="6">
+                                        <p class="text-center font-primary tex-md text-red-500">No Notification available.</p>
+                                    </td>
+                                </tr>
+                            </template>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-                    <template #back>
-                        <ArrowLeft :size="18"/>
-                    </template>
-                </SearchAnimation>
-            </div>
-            <div class="flex gap-x-2 items-center justify-end">
-                <select name="" id="" class="gap-x-1.5 rounded-lg border-slate-300">
-                    <option disabled selected value="">Filter Level</option>
-                </select>
-                <select name="" id="" class="gap-x-1.5 rounded-lg border-slate-300">
-                    <option disabled selected value="">Filter Unit</option>
-                </select>
-            </div>
-        </div>
-        
-        <main class="my-3.5 md:my-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-3 md:gap-5">
-            <template v-if="!loading">
-                <template v-if="divisions.length > 0">
-                    <Card v-for="division in divisions" :key="division.id" :division="division" @delete="handleopendelete" @update="handleopenupdate" />
-                </template>
-                <template v-else>
-                    <div class="w-full sm:col-span-2 md:col-span-3 flex justify-center">
-                        <Empty title="No Division Yet" description="You haven't created any Divisions yet." sub-description="Get started by creating your first division." primary-text="Create Division" @primary="modalcreate = true"/>
-                    </div>
-                </template>
-            </template>
-            <template v-else>
-                <LoadingCard />
-                <LoadingCard  />
-                <LoadingCard />
-            </template>
-        </main>
-        <PaginationNumber :pagination="pagination" :name="'Divisions'" @next="next" @page="page" @prev="prev" />
+        <section class="mt-6">
+            <PaginationNumber :pagination="pagination" :name="'Divisions'" @next="next" @page="page" @prev="prev" />
+        </section>
+
         <Create v-if="modalcreate" @close="modalcreate = false" :levels="props?.levels" :units="props.units" :worktime="props.WorkTime" @success="handlesuccesscreate" />
-        <Update v-if="modalupdate" :division="division" :levels="props?.levels" @close="handlecloseupdate" @success="handlesuccessupdate" />
+        <Update v-if="modalupdate" :division="division" :levels="props?.levels" :units="props.units" :worktime="props.WorkTime" @close="handlecloseupdate" @success="handlesuccessupdate" />
         <Delete v-if="modaldelete" :division="division" @close="handlclosedelete" @success="handlesuccessdelete" />
     </AuthenticatedLayout>
 </template>
 
 <style scoped>
+/* Container utama */
+:deep(.division-select) {
+    width: auto;
+    min-width: 180px;
+}
 
+/* Tombol select */
+:deep(.division-select .vs__dropdown-toggle) {
+    background-color: var(--color-primary-admin, #f8fafc);
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    min-height: 42px;
+
+    display: flex;
+    align-items: center;
+
+    padding: 0.5rem 1rem;
+}
+
+/* Input search */
+:deep(.division-select .vs__search) {
+    margin: 0;
+    padding: 0;
+}
+
+/* Hilangkan aneh-aneh */
+:deep(.division-select .vs__selected-options) {
+    padding: 0;
+}
+
+/* Panah */
+:deep(.division-select .vs__actions) {
+    padding-left: 8px;
+}
+
+:deep(.division-select .vs__open-indicator) {
+    fill: #6b7280;
+}
+
+/* Dropdown */
+:deep(.division-select .vs__dropdown-menu) {
+    width: 100% !important;
+    min-width: 100% !important;
+
+    left: 0;
+    margin-top: 6px;
+
+    border-radius: 0.5rem;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 10px 15px rgb(0 0 0 / 0.1);
+}
+
+/* Item */
+:deep(.division-select .vs__dropdown-option) {
+    padding: 10px 16px;
+}
+
+:deep(.division-select .vs__dropdown-option--highlight) {
+    background: #f3f4f6;
+    color: #111827;
+}
 </style>

@@ -13,14 +13,22 @@ return new class extends Migration
     {
         Schema::create('questions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('division_id')->constrained(
-                table: 'divisions',
-                indexName: 'questions_division_id'
-            );
+            $table->foreignId('area_id')->nullable()->constrained(
+                table: 'areas',
+                indexName: 'questions_area_id'
+            )->cascadeOnDelete();
+            $table->foreignId('division_report_id')->constrained(
+                table: 'division_reports',
+                indexName: 'questions_division_report_id'
+            )->cascadeOnDelete();
+            $table->foreignId('reference_question_id')->nullable()->constrained(
+                table: 'questions',
+                indexName: 'questions_reference_question_id'
+            )->cascadeOnDelete();
             $table->text('question');
             $table->enum('type', ['Checklist', 'Text', 'Upload']);
-            $table->enum('case', ['Normal', 'Incident']);
-            $table->string('part')->nullable();
+            $table->enum('case', ['Normal', 'Incident', 'Additional', 'Case']);
+            $table->boolean('required_answer');
             $table->timestamps();
         });
     }

@@ -6,17 +6,11 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend, BarElement, CategoryScal
 import { Users, Flag, UsersRound } from 'lucide-vue-next';
 import { onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import PaginationNumber from '@/Components/PaginationNumber.vue';
-import LoadingCard from '@/Components/LoadingCard.vue';
-import Card from '@/Components/Layout/Admin/Users/Card.vue';
 import { eror } from '@/Helper/Toast';
 import axios from 'axios';
-import SearchAnimation from '@/Components/SearchAnimation.vue';
-import { ArrowLeft, ChevronDown, ShieldCheck, Download, CalendarDays, BellOff } from 'lucide-vue-next'
-import SearchLoad from '@/Components/SearchLoad.vue';
-import vSelect from 'vue-select';
-import 'vue-select/dist/vue-select.css';
+import { ChevronDown, ShieldCheck, CalendarDays, BellOff } from 'lucide-vue-next'
 import { formatDateTime } from '@/Helper/FormatDateTime';
+import TableUser from '@/Components/Layout/Admin/Users/TableUser.vue';
 
 ChartJS.register( BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -183,19 +177,6 @@ onMounted(()=>{
                 Dashboard
             </h1>
         </template>
-        <template #search>
-            <SearchAnimation placeholder="Search name" v-model="search">
-                <template #search>
-                    <svg width="18px" height="18px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17 17L22 22M19.5 10.75C19.5 15.5825 15.5825 19.5 10.75 19.5C5.91751 19.5 2 15.5825 2 10.75C2 5.91751 5.91751 2 10.75 2C15.5825 2 19.5 5.91751 19.5 10.75Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </template>
-
-                <template #back>
-                    <ArrowLeft :size="18"/>
-                </template>
-            </SearchAnimation>
-        </template>
 
         <template v-if="user?.level === 1">
             <section class="relative flex items-center h-80 overflow-hidden bg-[#F8FEFF]">
@@ -305,30 +286,7 @@ onMounted(()=>{
                     <Bar :data="dataBar" :options="optionsBar" class="max-h-80" />
                 </div>
             </section>
-            <section class="my-5">
-                <div class="flex items-center md:justify-between justify-end bg-white p-3 my-5 border-1 border-slate-200">
-                    <SearchLoad v-model="search" class="w-sm hidden md:block" />
-                    <div class="flex items-center justify-start gap-x-2">
-                        <vSelect v-model="filterdivision" :options="props.divisions" label="nama" class="division-select" placeholder="All Division" />
-                    </div>
-                </div>
-                <div class="my-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-3 md:gap-5">
-                    <template v-if="!loading">
-                        <template v-if="users.length > 0">
-                            <Card v-for="user in users" :key="user.id" :user="user" />
-                        </template>
-                        <template>
-                            <div class="my-3">
-                                <h1>0 data users</h1>
-                            </div>
-                        </template>
-                    </template>
-                    <template v-else>
-                        <LoadingCard />
-                    </template>
-                </div>
-                <PaginationNumber :pagination="pagination" :name="'Users'" @next="next" @page="page" @prev="prev" />
-            </section>
+            <TableUser :divisions="props?.divisions" :positions="props?.positions" />
         </template>
         <template v-else-if="user?.level === 3">
             <section>
@@ -344,32 +302,7 @@ onMounted(()=>{
                 </div>
             </section>
             <template v-if="user?.api?.includes('user.index')">
-                <section class="my-5">
-                    <div class="flex items-center md:justify-between justify-end bg-white p-3 my-5 border-1 border-slate-200">
-                        <SearchLoad v-model="search" class="w-sm hidden md:block" />
-                        <div class="flex items-center justify-start gap-x-2">
-                            <vSelect v-model="filterdivision" :options="props.divisions" label="nama" class="division-select" placeholder="All Division" />
-                            
-                        </div>
-                    </div>
-
-                    <div class="my-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 sm:gap-3 md:gap-5">
-                        <template v-if="!loading">
-                            <template v-if="users.length > 0">
-                                <Card v-for="user in users" :key="user.id" :user="user" />
-                            </template>
-                            <template>
-                                <div class="my-3">
-                                    <h1>0 data users</h1>
-                                </div>
-                            </template>
-                        </template>
-                        <template v-else>
-                            <LoadingCard />
-                        </template>
-                    </div>
-                    <PaginationNumber :pagination="pagination" :name="'Users'" @next="next" @page="page" @prev="prev" />
-                </section>
+                <TableUser :divisions="props?.divisions" :positions="props?.positions" />
             </template>
             <template v-if="!user?.api?.includes('specific.notification.store')">
                 <section class="my-5 font-second">

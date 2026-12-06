@@ -24,7 +24,6 @@ return new class extends Migration
             $table->decimal('gelatin', 5,2);
             $table->decimal('selar', 5,2);
             $table->decimal('layang', 5,2);
-            $table->decimal('total', 5,2);
             $table->timestamps();
         });
     }

@@ -6,8 +6,7 @@ import { onMounted, ref, watch } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
 import { usePage } from '@inertiajs/vue3';
-import { Send, Clock, CircleCheck, Plus, ArrowLeft, Funnel, RotateCcw, SquarePen, Trash, Eye } from 'lucide-vue-next';
-import Card from '@/Components/Layout/Admin/Api/Card.vue';
+import { Send, Plus, ArrowLeft, Funnel, RotateCcw, SquarePen, Trash, Eye } from 'lucide-vue-next';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import { onBeforeUnmount } from 'vue';
@@ -17,8 +16,9 @@ import Update from '@/Components/Layout/Specific/Notification/Update.vue';
 import Delete from '@/Components/Layout/Specific/Notification/Delete.vue';
 import Show from '@/Components/Layout/Specific/Notification/Show.vue';
 import { useCounter } from '@/Helper/counter';
+
 const user = usePage().props?.auth;
-const props = defineProps(['total']);
+const props = defineProps(['total', 'positions']);
 const count = useCounter();
 const search = ref('');
 const notifications = ref([]);
@@ -43,10 +43,10 @@ async function get(page = 1) {
                 to: to.value
             }
         });
-        notifications.value = response.data.data ?? [];
-        pagination.value = response.data.meta ?? {};
+        notifications.value = response?.data?.data ?? [];
+        pagination.value = response?.data?.meta ?? {};
+        console.log(response?.data?.data);
     }catch(error){
-        console.log(error?.response);
         eror(error?.response?.status, error?.response?.data?.message);
     }finally{
         loading.value = false;
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
                         <tr>
                             <th scope="col" class="px-4 py-4">No</th>
                             <th scope="col" class="px-4 py-3">Author</th>
-                            <th scope="col" class="px-4 py-3">Position</th>
+                            <th scope="col" class="px-4 py-3">Division</th>
                             <th scope="col" class="px-4 py-3">Date</th>
                             <th scope="col" class="px-4 py-3">Notification</th>
                             <th scope="col" class="px-4 py-3">
@@ -300,8 +300,8 @@ onBeforeUnmount(() => {
         <section class="mt-6">
             <PaginationNumber :pagination="pagination" :name="'Notifications'" @next="next" @page="page" @prev="prev" />
         </section>
-        <Create v-if="modalcreate" @close="modalcreate = false" @success="handlesuccesscreate" />
-        <Update v-if="modalupdate" @close="handlecloseupdate" :notification="record" @success="handlesuccessupdate" />
+        <Create v-if="modalcreate" @close="modalcreate = false" @success="handlesuccesscreate" :positions="props?.positions" />
+        <Update v-if="modalupdate" @close="handlecloseupdate" :notification="record" @success="handlesuccessupdate" :positions="props?.positions" />
         <Show v-if="modalshow" @close="handlescloseshow" :notification="record" />
         <Delete v-if="modaldelete" @close="handlclosedelete" @success="handlesuccessdelete" :data="record" />
     </AuthenticatedLayout>

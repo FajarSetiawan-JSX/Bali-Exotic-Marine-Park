@@ -18,10 +18,8 @@ async function get(id) {
     try{
         loading.value = true;
         const response = await axios.get(route('user.show', id));
-        user.value = response?.data?.data;
-        console.log(response.data);
+        user.value = response?.data?.data ?? {}
     }catch(error){
-        console.log(error?.response);
         eror(error.response.status, error?.response?.data?.message);
     }finally{
         loading.value = false
@@ -60,11 +58,12 @@ onMounted(()=>{
             <template v-if="!loading">
                 <div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-                        <img :src="user?.pict ? user.pict : `https://ui-avatars.com/api/?background=2DD4BF&color=fff&name=${user?.name}`" :alt="user?.name" class="h-16 w-16 rounded-xl object-cover"/>
+                        <img :src="user?.pict ? `storage/${user?.pict}` : `https://ui-avatars.com/api/?background=2DD4BF&color=fff&name=${user?.name}`" :alt="user?.name" class="h-16 w-16 rounded-xl object-cover"/>
 
                         <div class="flex-1 min-w-0">
                             <h1 class="text-lg sm:text-xl font-semibold text-gray-800">{{ user.name }}</h1>
-                            <p v-for="position in user?.position" class="text-sm sm:text-base text-sky-600">{{ position }}</p>
+                            <p v-if="user?.status_tk" class="text-xs text-slate-500">{{ user?.status_tk }}</p>
+                            <p class="text-sm sm:text-base text-sky-600 mt-1.5">{{ user?.position ?? 'uncomplete career information' }}</p>
                         </div>
 
                         <span class="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full bg-indigo-50 px-3 py-1.5 text-xs sm:text-sm font-medium text-indigo-600">
@@ -75,13 +74,13 @@ onMounted(()=>{
                 </div>
                 <div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
                     <div class="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-                        <User class="h-4 w-4 text-red-500" />
-                        <h2 class="text-sm sm:text-base font-semibold text-red-500">Personal Information</h2>
+                        <User class="h-4 w-4" />
+                        <h2 class="text-sm sm:text-base font-semibold">Personal Information</h2>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4">
                         <div>
-                            <p class="text-xs font-semibold uppercase text-red-500 mb-1">Full Name</p>
+                            <p class="text-xs font-semibold uppercase text-gray-400 mb-1">Full Name</p>
                             <p class="text-sm text-gray-700">{{ user?.name }}</p>
                         </div>
                         <div>
@@ -105,15 +104,19 @@ onMounted(()=>{
                         </div>
                         <div>
                             <p class="text-xs font-semibold uppercase text-gray-400 mb-1">Gender</p>
-                            <p class="text-sm text-sky-600">{{ user?.gender }}</p>
+                            <p class="text-sm text-sky-600">{{ user?.gender ?? '' }}</p>
                         </div>
                         <div>
                             <p class="text-xs font-semibold uppercase text-gray-400 mb-1">Place of Birth</p>
-                            <p class="text-sm text-gray-700">{{ user?.city }}</p>
+                            <p class="text-sm text-gray-700">{{ user?.city ?? '' }}</p>
                         </div>
                         <div>
                             <p class="text-xs font-semibold uppercase text-gray-400 mb-1">Birthday</p>
-                            <p class="text-sm text-sky-600">{{ user?.birthday }}</p>
+                            <p class="text-sm text-sky-600">{{ user?.birthday ?? '' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase text-gray-400 mb-1">Religion</p>
+                            <p class="text-sm text-sky-600">{{ user?.religion ?? '-' }}</p>
                         </div>
                     </div>
                 </div>
@@ -123,7 +126,6 @@ onMounted(()=>{
                             <IdCard class="h-4 w-4 text-indigo-500" />
                             <h2 class="text-sm sm:text-base font-semibold text-indigo-600">Account Info</h2>
                         </div>
-
                         <div class="space-y-4">
                             <div>
                                 <p class="text-xs font-semibold uppercase text-gray-400 mb-1">Username</p>
@@ -140,22 +142,27 @@ onMounted(()=>{
                                     </button>
                                 </div>
                             </div>
+                            <div>
+                                <p class="text-xs font-semibold uppercase text-gray-400 mb-1">TK Status</p>
+                                <span class="inline-block text-sm text-gray-700">
+                                    {{ user?.status_tk ?? '-' }}
+                                </span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
                         <div class="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
-                            <Phone class="h-4 w-4 text-red-500" />
-                            <h2 class="text-sm sm:text-base font-semibold text-red-500">Contact Details</h2>
+                            <Phone class="h-4 w-4 text-emerald-500" />
+                            <h2 class="text-sm sm:text-base font-semibold text-emerald-500">Contact Details</h2>
                         </div>
-
                         <div class="space-y-4">
                             <div>
-                                <p class="text-xs font-semibold uppercase text-red-500 mb-1">Phone</p>
+                                <p class="text-xs font-semibold uppercase text-orange-500 mb-1">Phone</p>
                                 <p class="text-sm sm:text-base text-gray-700">{{ user?.phone }}</p>
                             </div>
                             <div>
-                                <p class="flex items-center gap-1 text-xs font-semibold uppercase text-gray-400 mb-1">
+                                <p class="flex items-center gap-1 text-xs font-semibold uppercase text-red-500 mb-1">
                                     <ShieldAlert class="h-3.5 w-3.5" />
                                     Emergency Call
                                 </p>
@@ -166,7 +173,7 @@ onMounted(()=>{
                                     <MapPin class="h-3.5 w-3.5" />
                                     Residential Address
                                 </p>
-                                <p class="text-sm sm:text-base text-gray-700 leading-relaxed">{{ user?.address }}</p>
+                                <p class="text-sm sm:text-base text-gray-700 leading-relaxed">{{ user?.address ?? '' }}</p>
                             </div>
                         </div>
                     </div>
@@ -223,6 +230,11 @@ onMounted(()=>{
                             <div class="h-4 w-28 sm:w-32 rounded bg-gray-200"></div>
                         </div>
 
+                        <div>
+                            <div class="h-3 w-20 rounded bg-gray-200 mb-2"></div>
+                            <div class="h-4 w-28 sm:w-32 rounded bg-gray-200"></div>
+                        </div>
+
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -251,6 +263,11 @@ onMounted(()=>{
                                     <div class="h-4 w-40 sm:w-52 rounded bg-gray-200"></div>
                                     <div class="h-4 w-4 shrink-0 rounded bg-gray-200"></div>
                                 </div>
+                            </div>
+
+                            <div>
+                                <div class="h-3 w-20 rounded bg-gray-200 mb-2"></div>
+                                <div class="h-7 w-28 rounded-md bg-gray-200"></div>
                             </div>
 
                         </div>

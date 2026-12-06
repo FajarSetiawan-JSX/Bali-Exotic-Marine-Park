@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['basic_information_id', 'diet_plan_id'])]
+#[Fillable(['basic_information_id', 'diet_plan_id', 'approve', 'revised'])]
 class DietPlanApprove extends Model
 {
     public function basic(): BelongsTo

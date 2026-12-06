@@ -7,11 +7,12 @@ import PaginationNumber from '@/Components/PaginationNumber.vue';
 import LoadingPrimary from '../../LoadingPrimary.vue';
 import { usePage } from '@inertiajs/vue3';
 import { Plus } from "lucide-vue-next";
+import { watch } from 'vue';
 
 const user = usePage().props?.auth;
 const emit = defineEmits(['open']);
 const loading = ref(false);
-const props = defineProps(['basic']);
+const props = defineProps(['basic', 'new']);
 const reports = ref([]);
 const pagination = ref({});
 async function get(page = 1) {
@@ -46,6 +47,11 @@ function prev(page){
         get(page)
     }
 }
+watch(()=>props?.new, (newValue)=>{
+    if(newValue){
+        reports.value?.unshift(newValue);
+    }
+})
 onMounted(()=>{
     get()
 })

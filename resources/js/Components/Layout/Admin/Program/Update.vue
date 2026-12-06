@@ -47,7 +47,7 @@ onMounted(()=>{
                         <h2 class="text-xl font-bold text-slate-900">
                             Update {{ props?.data?.name }}
                         </h2>
-                        <p class="text-sm text-slate-500">Update {{ props?.data?.name }} program information.</p>
+                        <p class="text-sm text-slate-500">Update {{ props?.data?.name }} program core information.</p>
                     </div>
                     <button type="button" @click="emit('close')" class="rounded-lg p-2 transition hover:bg-slate-100">
                         <X size="20" />

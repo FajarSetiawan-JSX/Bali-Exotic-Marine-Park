@@ -29,6 +29,7 @@ async function get(page = 1) {
                 page: page
             }
         });
+        console.log(response?.data?.data);
         basics.value = response?.data?.data ?? [];
         pagination.value = response?.data?.meta ?? {};
     }catch(error){

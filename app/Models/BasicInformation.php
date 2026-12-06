@@ -31,9 +31,9 @@ class BasicInformation extends Model
     {
         return $this->hasMany(Visitor::class, 'basic_information_id');
     }
-    public function patrol(): HasMany
+    public function answersheet(): HasMany
     {
-        return $this->hasMany(Patrol::class, 'basic_information_id');
+        return $this->hasMany(AnswerSheet::class, 'basic_information_id');
     }
     public function booking(): HasMany
     {

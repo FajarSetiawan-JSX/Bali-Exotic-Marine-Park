@@ -17,10 +17,28 @@ class AccessAPIController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index($id)
+    public function index(Request $request, $id)
     {
-        $access = Permission_api::where('division_position_id', '=', $id)->with(['api.methode'])->paginate(6)->withQueryString();
-        return GetAPIAccessResource::collection($access);
+        $access = Permission_api::where('division_position_id', '=', $id)->with(['api.methode']);
+        if ($request->filled('search')) {
+            $cari = $request->search;
+            $access = $access->whereHas('api', function ($q) use ($cari) {
+                $q->where('route', 'like', '%' . $cari . '%');
+            });
+        }
+        if ($request->filled('scope')) {
+            $scope = $request->scope;
+            $access = $access->whereHas('api', function ($q) use ($scope) {
+                $q->where('scope', '=', $scope);
+            });
+        }
+        if ($request->filled('metode')) {
+            $id = $request->metode;
+            $access = $access->whereHas('api.methode', function ($q) use ($id) {
+                $q->where('id', '=', $id);
+            });
+        }
+        return GetAPIAccessResource::collection($access->paginate(6)->withQueryString());
     }
 
     /**

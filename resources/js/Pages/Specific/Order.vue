@@ -2,28 +2,27 @@
 import SearchAnimation from '@/Components/SearchAnimation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
-import { CheckCheck, ShoppingBag, Wallet, Clock, Package, ArrowLeft, Ellipsis, Check, Banknote, Zap, Truck } from "lucide-vue-next";
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { CheckCheck, ShoppingBag, Wallet, Clock, Package, ArrowLeft, Funnel, RotateCcw } from "lucide-vue-next";
+import { ref, watch } from 'vue';
 import { onMounted } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
-import { formatDateTime } from '@/Helper/FormatDateTime';
-import Create from '@/Components/Layout/Admin/Program/Create.vue';
-import Update from '@/Components/Layout/Admin/Program/Update.vue';
-import Delete from '@/Components/Layout/Admin/Program/Delete.vue';
-import { useCounter } from '@/Helper/counter';
 import Card from '@/Components/Layout/Specific/Order/Card.vue';
+import Confirm from '@/Components/Layout/Specific/Order/Confirm.vue';
+import Reject from '@/Components/Layout/Specific/Order/Reject.vue';
+import LoadingCard from '@/Components/LoadingCard.vue';
+import Arrival from '@/Components/Layout/Specific/Order/Arrival.vue';
+import { formatRupiah } from '@/Helper/Rupiah';
 
-const counttotal = useCounter();
+const props = defineProps(['total', 'nominal', 'approve', 'waiting', 'arrive', 'items'])
 const search = ref('');
-const modalcreate = ref(false);
-const modalupdate = ref(false);
-const modaldelete = ref(false);
 const loading = ref(false);
-const openMenu = ref(null);
-const programs = ref([]);
+const modalconfirm = ref(false);
+const modalreject = ref(false);
+const modalarrive = ref(false);
+const orders = ref([]);
 const pagination = ref({});
 const record = ref({});
 const from = ref('');
@@ -31,14 +30,14 @@ const to = ref('');
 async function get(page = 1) {
     try{
         loading.value = true;
-        const response = await axios.get(route('super.admin.program.index'), {
+        const response = await axios.get(route('specific.order.index'), {
             params: {
                 page: page,
                 search: search.value
             }
         })
-        pagination.value = response?.data?.meta;
-        programs.value = response?.data?.data;
+        pagination.value = response?.data?.meta ?? {};
+        orders.value = response?.data?.data ?? [];
     }catch(error){
         eror(error?.response?.status, error?.response?.statusText);
     }finally{
@@ -71,67 +70,61 @@ function filter(){
     }
     get();
 }
+function handleopenconfirm(data){
+    record.value = data;
+    modalconfirm.value = true;
+}
+function closeconfirm(){
+    record.value = {};
+    modalconfirm.value = false;
+}
+function successconfirm(respon){
+    let data = orders.value.find((item) => item.id === record.value.id);
+    if (data) {
+        Object.assign(data, respon);
+    }
+    record.value = {};
+    modalconfirm.value = false;
+    succes('Success', 'Purchase order has been successfully confirmed.');
+}
+function handleopenreject(data){
+    record.value = data;
+    modalreject.value = true;
+}
+function closereject(){
+    record.value = {};
+    modalreject.value = false;
+}
+function successreject(respon){
+    let data = orders.value.find((item) => item.id === record.value.id);
+    if (data) {
+        Object.assign(data, respon);
+    }
+    record.value = {};
+    modalreject.value = false;
+    succes('Success', 'Purchase order has been successfully rejected.');
+}
+function handleopenarrive(data){
+    record.value = data;
+    modalarrive.value = true;
+}
+function closearrive(){
+    record.value = {};
+    modalarrive.value = false;
+}
 function clear(){
     from.value = '';
     to.value = '';
     get();
 }
-function handleopendelete(data){
-    record.value = data;
-    modaldelete.value = true;
-}
-function handlclosedelete(){
-    modaldelete.value = false;
-    record.value = {};
-}
-
-function handleopenupdate(data){
-    record.value = data;
-    modalupdate.value = true;
-}
-function handlecloseupdate(){
-    record.value = {};
-    modalupdate.value = false;
-}
-
-function handlesuccesscreate(data){
-    modalcreate.value = false;
-    programs.value.unshift(data);
-    succes('Success', 'The new program was successfully added.')
-    get()
-}
-function handlesuccessupdate(){
-    modalupdate.value = false;
-    succes('Success', 'program has been successfully updated.')
-    record.value = {}
-    get()
-}
-function handlesuccessdelete(){
-    modaldelete.value = false;
-    succes('Success', 'program has been successfully updated.')
-    record.value = {}
-    get()
-}
 watch(search, (val) => {
     setTimeout(()=>{
-        //get();
+        get();
     },1000)
 },{ immediate: true });
-function toggleMenu(id) {
-    openMenu.value = openMenu.value === id ? null : id;
-}
-function closeMenu() {
-    openMenu.value = null;
-}
-const handleClickOutside = () => {
-    closeMenu()
-}
+
 onMounted(()=>{
-    //get();
-    document.addEventListener('click', handleClickOutside);
-})
-onBeforeUnmount(() => {
-    document.removeEventListener('click', handleClickOutside);
+    get();
 })
 </script>
 
@@ -156,25 +149,25 @@ onBeforeUnmount(() => {
                     <div class="sm:border-r sm:border-white/15 sm:pr-8 lg:pr-12">
                         <p class="text-xs text-slate-300 sm:text-sm">Total purchase order</p>
                         <div class="mt-1 flex items-end gap-3">
-                            <span class="text-5xl font-bold leading-none sm:text-6xl lg:text-7xl">06</span>
+                            <span class="text-5xl font-bold leading-none sm:text-6xl lg:text-7xl">{{ props?.total }}</span>
                             <span class="text-xs text-slate-300 sm:text-sm">purchase orders</span>
                         </div>
                     </div>
             
                     <div class="sm:pt-1">
                         <p class="flex items-center gap-2 text-xs text-slate-300 sm:text-sm">
-                            <Wallet class="size-4" /> Total nominal pengadaan
+                            <Wallet class="size-4" /> Total nominal
                         </p>
-                        <p class="mt-3 text-2xl font-bold sm:text-3xl lg:text-4xl">Rp 27.900.000</p>
-                        <p class="mt-3 text-xs text-slate-400">Seluruh purchase order</p>
+                        <p class="mt-3 text-2xl font-bold sm:text-3xl lg:text-4xl">{{ formatRupiah(props?.nominal) }}</p>
+                        <p class="mt-3 text-xs text-slate-400">from all the purchase orders that have been approved</p>
                     </div>
                 </div>
             
                 <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-xs text-slate-300 sm:text-sm">
-                    <span class="flex items-center gap-2"><CheckCheck class="size-4 text-teal-300" /><b class="text-teal-300">3</b> Confirmed</span>
-                    <span class="flex items-center gap-2"><Clock class="size-4 text-teal-300" /><b class="text-teal-300">2</b> Menunggu konfirmasi</span>
-                    <span class="flex items-center gap-2"><Package class="size-4 text-teal-300" /><b class="text-teal-300">1</b> Arrived</span>
-                    <span class="text-xs text-slate-400 sm:ml-auto">Data contoh</span>
+                    <span class="flex items-center gap-2"><CheckCheck class="size-4 text-teal-300" /><b class="text-teal-300">{{ props?.approve }}</b> Confirmed</span>
+                    <span class="flex items-center gap-2"><Clock class="size-4 text-teal-300" /><b class="text-teal-300">{{ props?.waiting }}</b> Waiting for confirmation</span>
+                    <span class="flex items-center gap-2"><Package class="size-4 text-teal-300" /><b class="text-teal-300">{{ props?.arrive }}</b> Arrived</span>
+                    
                 </div>
             </div>
         </section>
@@ -211,13 +204,32 @@ onBeforeUnmount(() => {
         </section>
 
         <section>
-            <Card />
-            <Card />
+            <template v-if="loading">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <LoadingCard />
+                    <LoadingCard />
+                    <LoadingCard />
+                </div>
+            </template>
+            <template v-else>
+                <template v-if="orders.length > 0">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <Card v-for="order in orders" :order="order" @confirm="handleopenconfirm" @reject="handleopenreject" @arrival="handleopenarrive" />
+                    </div>
+                </template>
+                <template v-else>
+                    <p class="text-center font-primary tex-md text-red-500">No Purchase Orders available.</p>
+                </template>
+            </template>
         </section>
 
         <section class="mt-6">
             <PaginationNumber :pagination="pagination" :name="'Purchase Orders'" @next="next" @page="page" @prev="prev" />
         </section>
+
+        <Confirm v-if="modalconfirm" @close="closeconfirm" @success="successconfirm" :order="record" />
+        <Reject v-if="modalreject" @close="closereject" @success="successreject" :order="record" />
+        <Arrival v-if="modalarrive" @close="closearrive" :order="record" />
     </AuthenticatedLayout>
 </template>
 

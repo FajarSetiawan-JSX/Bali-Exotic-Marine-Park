@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['division_work_time_id', 'user_id', 'name'])]
+#[Fillable(['division_work_time_id', 'user_id', 'name', 'active'])]
 class Templete extends Model
 {
     public function divisionworktime(): BelongsTo

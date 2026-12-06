@@ -29,7 +29,7 @@ return new class extends Migration
             $table->string('born_at')->nullable();
             $table->date('birthday')->nullable();
             $table->enum('religion', ['Islam', 'Kristen', 'Katholik', 'Hindu', 'Buddha', 'Konghucu', 'Other'])->nullable();
-            $table->enum('status_tk', ['TK/O', 'K/0', 'K/1', 'K/2'])->nullable();
+            $table->enum('status_tk', ['TK/0', 'K/0', 'K/1', 'K/2'])->nullable();
             $table->string('rekening')->nullable()->unique();
             $table->string('rekening_hash', 64)->nullable()->unique();
             $table->string('bpjs_kes')->nullable()->unique();

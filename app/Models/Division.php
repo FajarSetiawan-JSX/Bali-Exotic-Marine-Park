@@ -41,9 +41,13 @@ class Division extends Model
     {
         return $this->hasMany(BasicInformation::class, 'division_id');
     }
-    public function question(): HasMany
+    public function report(): HasMany
     {
-        return $this->hasMany(Question::class, 'division_id');
+        return $this->hasMany(DivisionReport::class, 'division_id');
+    }
+    public function item(): HasMany
+    {
+        return $this->hasMany(Item::class, 'division_id');
     }
 
     //Aksesor

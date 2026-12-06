@@ -1,7 +1,7 @@
 <script setup>
 import FormLoading from '@/Components/FormLoading.vue';
 import Loading from '@/Components/Loading.vue';
-import { UserRoundPlus, Plus } from 'lucide-vue-next';
+import { CirclePile, Plus } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 import axios from 'axios';
 import { eror } from '@/Helper/Toast';
@@ -42,48 +42,48 @@ onMounted(()=>{
 <template>
     <div @click="emit('close')" class="fixed inset-0 z-[9999] flex justify-center items-center bg-gradient-to-br from-indigo-950/95 via-violet-900/85 to-fuchsia-900/90 backdrop-blur-sm">
         <section @click.stop data-aos="zoom-in" class="p-3 rounded-lg border-2 border-slate-300 bg-black mx-3">
-            <UserRoundPlus data-aos="zoom-in" data-aos-delay="500" size="40" class="text-white mx-auto" />
+            <CirclePile data-aos="zoom-in" data-aos-delay="500" size="40" class="text-white mx-auto" />
             <h1 data-aos="fade-up" data-aos-delay="500" class="text-white font-second text-lg text-center">New Division</h1>
             <p data-aos="fade-down" data-aos-delay="500" class="text-center text-sm text-white/80">Create new division</p>
             <form action="" @submit.prevent="create" class="font-second text-black my-2">
                 <div class="grid grid-cols-2 px-3 gap-2">
 
-                    <div data-aos="fade-left" data-aos-delay="500" data-aos-offset="0" class="grid grid-cols-1 gap-2 col-span-2">
-                        <label for="name" class="text-lg text-white italic">Name</label>
-                        <input type="text" name="" id="name" v-model="form.name" class="px-4 py-2 rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee] w-full">
+                    <div class="grid grid-cols-1 gap-2 col-span-2">
+                        <label for="name" data-aos="fade-up" data-aos-delay="500" data-aos-offset="0" class="text-lg text-white italic">Name</label>
+                        <input type="text" name="" id="name" v-model="form.name" data-aos="fade-down" data-aos-delay="500" data-aos-offset="0" class="px-4 py-2 rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee] w-full">
                         <p v-if="err?.name" class="text-xs font-second text-red-800">{{ err?.name[0] }}</p>
                     </div>
 
-                    <div data-aos="fade-left" data-aos-delay="500" data-aos-offset="0" class="min-w-0">
-                        <label for="unit" class="text-lg text-white italic block mb-2">Unit</label>
-                        <select v-model="form.unit" id="unit" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
+                    <div class="min-w-0">
+                        <label for="unit" data-aos="fade-up" data-aos-delay="600" data-aos-offset="0" class="text-lg text-white italic block mb-2">Unit</label>
+                        <select v-model="form.unit" id="unit" data-aos="fade-down" data-aos-delay="600" data-aos-offset="0" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
                             <option selected disabled value="">Select unit</option>
                             <option v-for="unit in props?.units" :key="unit?.id" :value="unit?.id">{{ unit?.name }}</option>
                         </select>
                         <p v-if="err?.unit" class="text-xs font-second text-red-800 mt-2">{{ err?.unit[0] }}</p>
                     </div>
 
-                    <div data-aos="fade-left" data-aos-delay="500" data-aos-offset="0" class="min-w-0">
-                        <label for="level" class="text-lg text-white italic block mb-2">Level</label>
-                        <select v-model="form.level" id="level" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
+                    <div class="min-w-0">
+                        <label for="level" data-aos="fade-up" data-aos-delay="600" data-aos-offset="0" class="text-lg text-white italic block mb-2">Level</label>
+                        <select v-model="form.level" id="level" data-aos="fade-down" data-aos-delay="600" data-aos-offset="0" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
                             <option selected disabled value="">Select level</option>
                             <option v-for="level in props?.levels" :key="level.id" :value="level.id">Level {{ level.level }}</option>
                         </select>
                         <p v-if="err?.level" class="text-xs font-second text-red-800 mt-2">{{ err?.level[0] }}</p>
                     </div>
 
-                    <div data-aos="fade-left" data-aos-delay="500" data-aos-offset="0" class="grid grid-cols-1 gap-2 col-span-2">
-                        <label for="work" class="text-lg text-white italic">Work Time</label>
-                        <select v-model="form.worktime" id="work" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
+                    <div class="grid grid-cols-1 gap-2 col-span-2">
+                        <label for="work" data-aos="fade-up" data-aos-delay="700" data-aos-offset="0" class="text-lg text-white italic">Work Time</label>
+                        <select v-model="form.worktime" id="work" data-aos="fade-down" data-aos-delay="700" data-aos-offset="0" class="flex gap-x-2 mb-2 w-full rounded-lg border border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]">
                             <option selected disabled value="">Select Work Time</option>
                             <option v-for="time in props?.worktime" :key="time.id" :value="time.id">{{ time?.name }}</option>
                         </select>
                         <p v-if="err?.worktime" class="text-xs font-second text-red-800">{{ err?.worktime[0] }}</p>
                     </div>
 
-                    <div data-aos="fade-down" data-aos-delay="500" data-aos-offset="0" class="col-span-2 grid grid-cols-1 gap-2">
-                        <label for="desc" class="text-lg text-white italic">Description</label>
-                        <textarea name="" id="desc" v-model="form.description" class="px-4 py-2 rounded-lg border max-h-20 border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]"></textarea>
+                    <div class="col-span-2 grid grid-cols-1 gap-2">
+                        <label for="desc" data-aos="fade-up" data-aos-delay="800" data-aos-offset="0" class="text-lg text-white italic">Description</label>
+                        <textarea name="" id="desc" v-model="form.description" data-aos="fade-down" data-aos-delay="800" data-aos-offset="0" class="px-4 py-2 rounded-lg border max-h-20 border-cyan-400 bg-white/90 backdrop-blur-sm text-black outline-none transition-all duration-300 focus:border-cyan-400 focus:shadow-[0_0_5px_#22d3ee,0_0_10px_#22d3ee,0_0_20px_#22d3ee]"></textarea>
                         <p v-if="err?.description" class="text-xs font-second text-red-800">{{ err?.description[0] }}</p>
                     </div>
 

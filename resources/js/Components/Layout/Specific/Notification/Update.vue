@@ -6,9 +6,11 @@ import { eror, succes } from '@/Helper/Toast';
 import FullScreenLoading from '@/Components/FullScreenLoading.vue';
 import { onMounted } from 'vue';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
+import { Link, usePage } from "@inertiajs/vue3";
 
+const user = usePage().props?.auth;
 const emit = defineEmits(['close', 'success']);
-const props = defineProps(['notification']);
+const props = defineProps(['notification', 'positions']);
 const loading = ref(false);
 const fileInput = ref(null);
 const fileName = ref('');
@@ -18,6 +20,7 @@ const oldImage = ref('');
 const imageChanged = ref(false);
 const form = ref({
     notification: '',
+    positions: [],
     img: null,
 });
 const err = ref({});
@@ -47,11 +50,16 @@ async function edit() {
         err.value = {};
         loading.value = true;
         const data = new FormData();
+        data.append('_method', 'PATCH');
         data.append('notification', form.value.notification);
-        if (imageChanged.value) {
-            data.append('img', form.value.img ?? '');
+        form.value.positions.forEach(position => {
+            data.append('positions[]', position);
+        });
+        data.append('remove_img', imageChanged.value && !form.value.img ? 1 : 0);
+        if (imageChanged.value && form.value.img) {
+            data.append('img', form.value.img);
         }
-        const response = await axios.patch(route('specific.notification.update'), data);
+        const response = await axios.post(route('specific.notification.update', props?.notification?.id), data);
         emit('success', response?.data?.data);
     } catch (error) {
         if (error?.response?.status == 422) {
@@ -64,6 +72,11 @@ async function edit() {
 }
 onMounted(()=>{
     form.value.notification = props?.notification?.notification;
+    if(props?.notification?.target?.length > 0){
+        props?.notification?.target.forEach(element => {
+            form.value.positions.push(element.division_position_id)
+        });
+    }
     oldImage.value = props?.notification?.img ? `/storage/${props.notification.img}` : '';
 })
 </script>
@@ -88,6 +101,18 @@ onMounted(()=>{
                         <textarea name="" id="notif" v-model="form.notification" placeholder="Today is a good day" class="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm md:text-base text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"></textarea>
                         <p v-if="err?.notification" class="mt-1 text-xs text-red-500">{{ err.notification[0] }}</p>
                     </div>
+                    <div v-if="user?.level != 3 || user?.position == 'Admin HRD'">
+                        <label class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">
+                            To
+                        </label>
+                        <div class="max-h-40 w-full grid grid-cols-1 gap-2 overflow-y-scroll p-2 border border-slate-300 rounded-lg">
+                            <label :for="position?.id" v-for="position in props?.positions">
+                                <input type="checkbox" name="" :id="position?.id" v-model="form.positions" :value="position?.id" class="border border-slate-300 rounded-lg">
+                                {{ position?.name }}
+                            </label>
+                        </div>
+                        <p v-if="err?.positions" class="mt-1 text-xs text-red-500">{{ err.positions[0] }}</p>
+                    </div>
                     <div>
                         <label class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">
                             Photo
@@ -104,7 +129,6 @@ onMounted(()=>{
                                 </span>
                             </div>
                         </div>
-
                         <div v-else-if="oldImage" class="relative rounded-lg border border-slate-300 p-3">
                             <button type="button" @click="removeFile" class="absolute -right-2 -top-2 rounded-full bg-slate-700 p-1 text-white shadow hover:bg-slate-900">
                                 <X :size="12" />

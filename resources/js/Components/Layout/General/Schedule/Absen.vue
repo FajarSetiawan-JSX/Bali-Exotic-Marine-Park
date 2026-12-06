@@ -8,19 +8,12 @@ import LoadingPrimary from '../../LoadingPrimary.vue';
 import { onMounted } from 'vue';
 
 const emit = defineEmits(['close', 'success']);
-const props = defineProps(['schedule']);
+const props = defineProps(['schedule', 'reasons']);
 const loading = ref(false);
 const fileInput = ref(null);
 const fileName = ref('');
 const previewUrl = ref('');
 const isImage = ref(false);
-
-const reasons = [
-    'sakit',
-    'izin',
-    'cuti',
-    'off tanpa izin'
-];
 
 const form = ref({
     schedule: props?.schedule?.id,
@@ -79,7 +72,7 @@ onMounted(()=>{
             <!-- Header -->
             <div class="flex items-center justify-between border-b border-slate-200 px-5 md:px-6 py-4 md:py-5">
                 <h2 class="text-base md:text-lg font-semibold text-slate-900">
-                    Pengajuan Izin Tidak Masuk Kerja
+                    Request for Leave of Absence from Work
                 </h2>
                 <button type="button" @click="emit('close')" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
                     <X :size="18" />
@@ -87,7 +80,7 @@ onMounted(()=>{
             </div>
 
             <form @submit.prevent="create" class="flex flex-col">
-                <div class="space-y-4 px-5 md:px-6 py-5">
+                <div class="space-y-4 px-5 md:px-6 py-5 max-h-80 overflow-y-auto">
                     <!-- Pilihan Alasan -->
                     <div>
                         <label class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">
@@ -95,9 +88,9 @@ onMounted(()=>{
                         </label>
                         <select v-model="form.reason" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm md:text-base text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500">
                             <option value="" disabled>Select one reason.</option>
-                            <option v-for="r in reasons" :key="r" :value="r">{{ r }}</option>
+                            <option v-for="r in props?.reasons" :key="r?.id" :value="r?.id">{{ r?.name }}</option>
                         </select>
-                        <p v-if="err?.reason" class="mt-1 text-xs text-red-500">{{ err.reason[0] }}</p>
+                        <p v-if="err?.reason" class="mt-1 text-xs text-red-500">{{ err?.reason[0] }}</p>
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs md:text-sm font-medium text-slate-700">

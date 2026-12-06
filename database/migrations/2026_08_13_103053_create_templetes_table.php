@@ -22,6 +22,7 @@ return new class extends Migration
                 indexName: 'templetes_user_id'
             )->cascadeOnDelete();
             $table->string('name');
+            $table->boolean('active')->default(TRUE);
             $table->timestamps();
         });
     }
