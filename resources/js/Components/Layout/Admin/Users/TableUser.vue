@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
             <SearchLoad v-model="search" :placeholder="'Search name'" class="w-sm hidden md:block" />
             <div class="flex gap-x-2 items-center justify-end">
                 <vSelect v-model="filterdivision" :options="props.divisions" label="nama" class="division-select" placeholder="All Division" />
-                <SelectDownload />
+                <SelectDownload v-if="userpage?.api.includes('specific.request.download.pdf.user.all') || userpage?.api.includes('specific.request.download.xlsx.user.all')" />
             </div>
         </div>
         <div class="overflow-x-auto bg-white mb-4">

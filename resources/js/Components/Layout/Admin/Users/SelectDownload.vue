@@ -1,7 +1,7 @@
 <script setup>
 import FullScreenLoading from '@/Components/FullScreenLoading.vue';
 import LoadingPrimary from '../../LoadingPrimary.vue';
-import { eror } from '@/Helper/Toast';
+import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
 import { onMounted, ref } from 'vue';
 
@@ -11,7 +11,6 @@ const download = (type) => {
     if (type === 'pdf') {
         pdf();
     }
-
     if (type === 'xlsx') {
         xlsx();
     }
@@ -21,38 +20,30 @@ const loading = ref(false);
 async function pdf() {
     try{
         loading.value = true;
-        const response = await axios.get(route('user.all.download.pdf'), {
-            responseType: 'blob'
-        });
-        console.log('Content-Type:', response.headers['content-type']);
-        console.log('Size:', response.data.size);
-        const url = URL.createObjectURL(response.data);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'alluser.pdf';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        const response = await axios.post(route('specific.request.download.pdf.user.all'));
+        succes('Processing', 'Request download PDF all users has been successfully sent. Please wait for the process to complete.');
+        let jobs = JSON.parse(localStorage.getItem('download') || '[]');
+        jobs.push(response?.data?.id);
+        localStorage.setItem('download', JSON.stringify(jobs));
     }catch(error){
-        const data = JSON.parse(await error.response.data.text());
-        eror(error?.response?.status, data?.message);
+        eror(error?.response?.status, error?.response?.data?.message);
     }finally{
         loading.value = false;
     }
 }
 async function xlsx() {
-    loading.value = true;
-    setTimeout(() => {
+    try{
+        loading.value = true;
+        const response = await axios.post(route('specific.request.download.xlsx.user.all'));
+        succes('Processing', 'Request download XLSX all users has been successfully sent. Please wait for the process to complete.');
+        let jobs = JSON.parse(localStorage.getItem('download') || '[]');
+        jobs.push(response?.data?.id);
+        localStorage.setItem('download', JSON.stringify(jobs));
+    }catch(error){
+        eror(error?.response?.status, error?.response?.data?.message);
+    }finally{
         loading.value = false;
-    }, 2000);
-    // try{
-    //     loading.value = true;
-    // }catch(error){
-
-    // }finally{
-    //     loading.value = false;
-    // }
+    }
 }
 onMounted(()=>{
     

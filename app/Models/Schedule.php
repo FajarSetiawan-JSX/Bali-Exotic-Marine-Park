@@ -23,8 +23,16 @@ class Schedule extends Model
     {
         return $this->hasOne(Absen::class, 'schedule_id');
     }
-    public function reschedule(): HasMany
+    public function reschedulefrom(): HasMany
     {
-        return $this->hasMany(Reschedule::class, 'schedule_id');
+        return $this->hasMany(Reschedule::class, 'from_schedule_id');
+    }
+    public function rescheduleto(): HasMany
+    {
+        return $this->hasMany(Reschedule::class, 'to_schedule_id');
+    }
+    public function presence(): HasOne
+    {
+        return $this->hasOne(Presences::class, 'schedule_id');
     }
 }

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\api\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\GetShiftingResource;
+use App\Models\DivisionWorkTime;
 use App\Models\Time;
+use App\Models\User;
 use App\Models\WorkTime;
 use Exception;
 use Illuminate\Http\Request;
@@ -49,8 +51,8 @@ class ShiftingController extends Controller
         DB::beginTransaction();
         try {
             $user = Auth::user();
-            $fulltime = WorkTime::where('name', '=', 'Shifting')->first();
-            $fulltime->time()->create([
+            $shifting = WorkTime::where('name', '=', 'Shifting')->first();
+            $time = $shifting->time()->create([
                 'name' => $valid['name'],
                 'slug' => Str::slug($valid['name']),
                 'start' => $valid['start'],
@@ -58,6 +60,10 @@ class ShiftingController extends Controller
                 'break_start' => $valid['break_start'],
                 'break_end' => $valid['break_end']
             ]);
+            $divisionworktimes = DivisionWorkTime::where('work_time_id', '=', $shifting->id)->where('work', true)->where('active', true)->with('division')->get();
+            foreach ($divisionworktimes as $divisionworktime) {
+                $this->generatetemplete($divisionworktime, $time);
+            }
             $user->log()->create([
                 'log' => 'Add division to shifting at ' . now()
             ]);
@@ -72,6 +78,22 @@ class ShiftingController extends Controller
                 'baris' => $e->getLine()
             ]);
             return response()->json(['message' => 'Server Error'], 500);
+        }
+    }
+    private function generatetemplete(DivisionWorkTime $divisionworktime, Time $time): void
+    {
+        $users = User::whereHas('divisionPosition.divisionPosition.division', function ($query) use ($divisionworktime) {
+            $query->where('id', '=', $divisionworktime->division_id);
+        })->get();
+        foreach ($users as $user) {
+            $templete = $user->templete()->create([
+                'name' => $time->name,
+                'division_work_time_id' => $divisionworktime->id,
+                'active' => true
+            ]);
+            $templete->templetetime()->create([
+                'time_id' => $time->id,
+            ]);
         }
     }
 

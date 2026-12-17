@@ -21,7 +21,24 @@ class MonthController extends Controller
      */
     public function index(Request $request)
     {
-        $month = Month::with(['date.schedule', 'date.schedule.templete.divisionworktime.division']);
+        $user = Auth::user();
+        $level = $user->getlevel();
+        $month = Month::with([
+            'date.schedule' => function ($query) use ($user, $level) {
+                if ($level == 2) {
+                    $query->whereHas('templete.divisionworktime.division.assign', function ($query) use ($user) {
+                        $query->where('user_id', '=', $user->id);
+                    });
+                } elseif ($level == 3 && $user->getposition() != 'Admin HRD') {
+                    $division = $user->getdivision();
+                    $query->whereHas('templete.divisionworktime.division', function ($query) use ($division) {
+                        $query->where('name', '=', $division);
+                    });
+                }
+            },
+            'date.schedule.templete.user',
+            'date.schedule.templete.divisionworktime.division',
+        ]);
         if ($request->filled('search')) {
             $month = $month->where('id', '=', $request->search)->firstOrFail();
         } else {

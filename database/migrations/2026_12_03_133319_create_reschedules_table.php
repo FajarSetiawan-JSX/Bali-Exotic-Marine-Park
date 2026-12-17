@@ -13,9 +13,13 @@ return new class extends Migration
     {
         Schema::create('reschedules', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('schedule_id')->constrained(
+            $table->foreignId('from_schedule_id')->constrained(
                 table: 'schedules',
-                indexName: 'reschedules_schedule_id'
+                indexName: 'reschedules_from_schedule_id'
+            )->cascadeOnDelete();
+            $table->foreignId('to_schedule_id')->constrained(
+                table: 'schedules',
+                indexName: 'reschedules_to_schedule_id'
             )->cascadeOnDelete();
             $table->foreignId('reason_id')->constrained(
                 table: 'reasons',

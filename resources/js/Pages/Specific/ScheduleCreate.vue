@@ -24,12 +24,10 @@ async function create() {
     try{
         loading.value = true;
         const response = await axios.post(route('specific.schedule.create'), form?.value);
-        console.log(response?.data)
-        users.value = users.value.filter(user => user.id !== response?.data?.data?.id);
+        users.value = users.value?.filter(user => user?.id !== form.value?.user);
         form.value.user = '';
         succes('Success', 'Success create monthly schedule');
     }catch(error){
-        console.log(error?.response);
         if(error.response.status == 422){
             err.value = error?.response?.data?.errors;
         }

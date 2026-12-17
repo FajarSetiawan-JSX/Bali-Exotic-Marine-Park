@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['date_id', 'division_id', 'handover', 'templete_id', 'done', 'approved'])]
+#[Fillable(['date_id', 'division_id', 'handover', 'templete_id', 'done'])]
 class BasicInformation extends Model
 {
     public function date(): BelongsTo
@@ -26,6 +26,10 @@ class BasicInformation extends Model
     public function additional(): HasOne
     {
         return $this->hasOne(AdditionalBasicInformation::class, 'basic_information_id');
+    }
+    public function approval(): HasOne
+    {
+        return $this->hasOne(BasicInformationApproval::class, 'basic_information_id');
     }
     public function visitor(): HasMany
     {
@@ -74,5 +78,13 @@ class BasicInformation extends Model
     public function dietplanexecute(): HasMany
     {
         return $this->hasMany(DietPlanExecute::class, 'basic_information_id');
+    }
+    public function cbc(): HasMany
+    {
+        return $this->hasMany(Cbc::class, 'basic_information_id');
+    }
+    public function chimestry(): HasMany
+    {
+        return $this->hasMany(Chimestry::class, 'basic_information_id');
     }
 }

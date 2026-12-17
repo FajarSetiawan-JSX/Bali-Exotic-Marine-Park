@@ -9,6 +9,7 @@ use App\Models\BookingMethode;
 use App\Models\Division;
 use App\Models\DivisionPosition;
 use App\Models\ForgetPassword;
+use App\Models\JobHistory;
 use App\Models\Level;
 use App\Models\Mamals;
 use App\Models\Methode;
@@ -129,7 +130,7 @@ class RoutingController extends Controller
 
     public function spvassign()
     {
-        $divisions = Division::whereHas('level', function($q){
+        $divisions = Division::whereHas('level', function ($q) {
             $q->where('level', '=', 3);
         })->count();
         $assign = AssignSupervisor::count();
@@ -235,5 +236,9 @@ class RoutingController extends Controller
     {
         $total = Mamals::count();
         return Inertia::render('Mamal', ['total' => $total]);
+    }
+    public function system()
+    {
+        return Inertia::render('System');
     }
 }

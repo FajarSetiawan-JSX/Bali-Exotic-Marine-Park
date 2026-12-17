@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified', 'super_admin_page', 'throttle:web'])->gro
     Route::get('/division/{slug}', [RoutingController::class, 'position'])->name('super.admin.division.position');
     Route::get('/divisionposition/web/{slug}', [RoutingController::class, 'divisionpositionpage'])->name('super.admin.divisionposition.page');
     Route::get('/divisionposition/api/{slug}', [RoutingController::class, 'divisionpositionapi'])->name('super.admin.divisionposition.api');
+    Route::get('/system', [RoutingController::class, 'system'])->name('super.admin.system');
 });
 
 Route::middleware(['auth', 'verified', 'general_page'])->group(function () {
@@ -37,16 +38,16 @@ Route::middleware(['auth', 'verified', 'general_page'])->group(function () {
     Route::get('/schedule', [GeneralRoutingController::class, 'schedule'])->name('schedule');
     Route::get('/item', [GeneralRoutingController::class, 'item'])->name('item');
     Route::get('/reschedules', [GeneralRoutingController::class, 'reschedules'])->name('reschedules');
+    Route::get('/effective', [GeneralRoutingController::class, 'effective'])->name('effective.schedule');
+    Route::get('/absences', [GeneralRoutingController::class, 'absences'])->name('absences');
     Route::get('/user/{id}', [GeneralRoutingController::class, 'userDetail'])->name('user.detail');
     Route::get('/user/history/{id}', [GeneralRoutingController::class, 'history'])->name('user.history');
     Route::get('/user/{id}/contract', [GeneralRoutingController::class, 'usercontract'])->name('user.contract');
 });
 
 Route::middleware(['auth', 'verified', 'specific_page'])->group(function () {
-    Route::get('/consents', [SpecificRoutingController::class, 'consent'])->name('specific.consents');
-    Route::get('/absences', [GeneralRoutingController::class, 'absences'])->name('absences');
+    Route::get('/daily', [GeneralRoutingController::class, 'dailies'])->name('specific.daily');
     Route::get('/presences', [GeneralRoutingController::class, 'presences'])->name('presences');
-    Route::get('/effective', [GeneralRoutingController::class, 'effective'])->name('specific.effective.schedule');
     Route::get('/basics', [GeneralRoutingController::class, 'basics'])->name('daily.basic');
     Route::get('/basic/{id}', [GeneralRoutingController::class, 'basic'])->name('daily.basic.detail');
     Route::get('/maintenances', [SpecificRoutingController::class, 'maintenances'])->name('specific.facility.maintenances');
@@ -73,6 +74,15 @@ Route::middleware(['auth', 'verified', 'specific_page'])->group(function () {
     Route::get('/control/edit/{sheet}', [SpecificRoutingController::class, 'controledit'])->name('control.edit');
     Route::get('/control/result/{id}', [SpecificRoutingController::class, 'controls'])->name('control.preview');
     Route::get('/reschedule/{id}', [SpecificRoutingController::class, 'reschedule'])->name('reschedule.create');
+    Route::get('/cbc', [SpecificRoutingController::class, 'cbc'])->name('specific.cbc');
+    Route::get('/cbc/{basic}', [SpecificRoutingController::class, 'cbccreate'])->name('specific.cbc.create');
+    Route::get('/cbc/edit/{id}', [SpecificRoutingController::class, 'cbcedit'])->name('specific.cbc.edit');
+    Route::get('/cbc/result/{id}', [SpecificRoutingController::class, 'openingpreview'])->name('specific.cbc.preview');
+    Route::get('/chimestry', [SpecificRoutingController::class, 'chimestry'])->name('specific.chimestry');
+    Route::get('/chimestry/{basic}', [SpecificRoutingController::class, 'chimestrycreate'])->name('specific.chimestry.create');
+    Route::get('/chimestry/edit/{id}', [SpecificRoutingController::class, 'chimestryedit'])->name('specific.chimestry.edit');
+    Route::get('/chimestry/result/{id}', [SpecificRoutingController::class, 'openingpreview'])->name('specific.chimestry.preview');
+    Route::get('/incident/{basic}', [SpecificRoutingController::class, 'incident'])->name('incident.create');
     Route::get('/visitor', [SpecificRoutingController::class, 'visitor'])->name('security.visitor');
     Route::get('/notifications', [SpecificRoutingController::class, 'notification'])->name('specific.notification');
     Route::get('/mammalreport', [SpecificRoutingController::class, 'mamalreport'])->name('specific.mammal.report');
@@ -91,6 +101,7 @@ Route::middleware(['auth', 'verified', 'specific_page'])->group(function () {
     Route::get('/schedule/{user}/{month}', [SpecificRoutingController::class, 'scheduleCreate'])->name('head.schedule.daily.create');
     Route::get('/assignbookingawf/{basic}', [SpecificRoutingController::class, 'AssignBookingAWF'])->name('specific.assign.booking.awf.create');
     Route::get('/assignbookingmm/{basic}', [SpecificRoutingController::class, 'AssignBookingMM'])->name('specific.assign.booking.mm.create');
+    Route::get('/schedule/{user}/{month}/edit', [SpecificRoutingController::class, 'scheduleCreate'])->name('head.schedule.daily.edit');
 });
 
 Route::middleware('auth')->group(function () {

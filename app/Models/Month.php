@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['month'])]
+#[Fillable(['month', 'file'])]
 class Month extends Model
 {
     public function date(): HasMany

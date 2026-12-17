@@ -63,8 +63,8 @@ function prev(page){
     }
 }
 const toggle = id => (openId.value = openId.value === id ? null : id);
-watch(()=>search.value, ($newsearch)=>{
-    if($newsearch){
+watch(()=>search.value, (newsearch)=>{
+    if(newsearch){
         setTimeout(() => {
             get()
         }, 1000);

@@ -72,7 +72,7 @@ class User extends Authenticatable
 
     public function getsupervisor(): ?string
     {
-        return User::whereHas('division.division', function($q){
+        return User::whereHas('division.division', function ($q) {
             $q->where('name', '=', $this->getdivision());
         })->value('name');
     }
@@ -138,5 +138,9 @@ class User extends Authenticatable
     public function notification(): HasMany
     {
         return $this->hasMany(UserNotification::class, 'user_id');
+    }
+    public function job(): HasMany
+    {
+        return $this->hasMany(JobHistory::class, 'user_id');
     }
 }

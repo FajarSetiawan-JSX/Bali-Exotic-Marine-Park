@@ -5,13 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\AnswerSheet;
 use App\Models\AssignSupervisor;
 use App\Models\BasicInformation;
+use App\Models\BloodCheck;
 use App\Models\Booking;
 use App\Models\BookingAssignAWF;
 use App\Models\BookingOrder;
+use App\Models\Cbc;
+use App\Models\Chimestry;
 use App\Models\DietPlan;
 use App\Models\Division;
 use App\Models\DivisionPosition;
 use App\Models\Item;
+use App\Models\Mamals;
 use App\Models\Month;
 use App\Models\Notification;
 use App\Models\Program;
@@ -39,16 +43,26 @@ class SpecificRoutingController extends Controller
             $query->where('name', '=', $user->getdivision());
         })->whereDoesntHave('templete.schedule.date.month', function ($query) use ($month) {
             $query->where('id', '=', $month->id);
-        })->with(['templete'])->get();
+        })->with(['templete' => function ($query) {
+            $query->where('active', '=', true);
+        }])->get();
         return Inertia::render('Specific/ScheduleCreate', ['users' => $users, 'month' => $month]);
     }
     public function reschedule($id)
     {
-        $schedule = Schedule::where('id', '=', $id)->first();
+        $schedule = Schedule::where('id', '=', $id)->with(['templete.user', 'templete.templetetime.time', 'date'])->first();
         if (!$schedule) {
             abort(404, 'Schedule not found');
         }
-        return Inertia::render('Specific/RescheduleCreate', ['schedule' => $schedule]);
+        $users = User::whereHas('divisionPosition.divisionPosition.division', function ($query) use ($schedule) {
+            $query->where('name', '=', $schedule->templete->user->getdivision());
+        })->where('id', '!=', $schedule->templete->user->id)->get();
+        $availables = Schedule::whereHas('date', function ($query) use ($schedule) {
+            $query->whereDate('date', '>=', $schedule->date->date);
+        })->whereHas('templete.user', function ($query) use ($users) {
+            $query->whereIn('id', $users->pluck('id')->toArray());
+        })->with(['templete.user', 'templete.templetetime.time', 'date'])->get();
+        return Inertia::render('Specific/RescheduleCreate', ['schedule' => $schedule, 'users' => $users, 'availables' => $availables]);
     }
     public function visitor()
     {
@@ -546,5 +560,90 @@ class SpecificRoutingController extends Controller
     public function consent()
     {
         return Inertia::render('Specific/Consent');
+    }
+    public function cbc()
+    {
+        $cbc = Cbc::with(['bloodcheck']);
+        $total = (clone $cbc)->count();
+        $incident = (clone $cbc)->whereHas('bloodCheck', function ($query) {
+            $query->where('name', '=', 'Incidentil');
+        })->count();
+        $qurterly = (clone $cbc)->whereHas('bloodCheck', function ($query) {
+            $query->where('name', '=', 'Quarterly');
+        })->count();
+        return Inertia::render('Specific/Cbc', ['total' => $total, 'incident' => $incident, 'qurterly' => $qurterly]);
+    }
+    public function cbccreate($basic)
+    {
+        $basic = BasicInformation::where('id', '=', $basic)->with(['templete.user'])->first();
+        if (!$basic) {
+            return Inertia::render('Error', ['status' => '404', 'message' => 'Basic Information not found!']);
+        }
+        if ($basic->date->date != now()->format('Y-m-d')) {
+            return Inertia::render('Error', ['status' => '409', 'message' => 'Create Basic Information first!']);
+        }
+        $mamals = Mamals::whereDoesntHave('Cbc', function ($query) use ($basic) {
+            $query->where('basic_information_id', '=', $basic->id);
+        })->get();
+        $bloods = BloodCheck::all();
+        return Inertia::render('Specific/CbcCreate', ['basic' => $basic, 'mamals' => $mamals, 'bloods' => $bloods]);
+    }
+    public function cbcedit($id)
+    {
+        $cbc = Cbc::where('id', '=', $id)->with(['basic', 'mammal', 'bloodCheck'])->first();
+        if (!$cbc) {
+            return Inertia::render('Error', ['status' => '404', 'message' => 'CBC Report not found!']);
+        }
+        if ($cbc?->approval) {
+            return Inertia::render('Error', ['status' => '409', 'message' => 'CBC Report has been approved! You are not allowed to edit it.']);
+        }
+        $mamals = Mamals::whereDoesntHave('Cbc', function ($query) use ($cbc) {
+            $query->where('basic_information_id', '=', $cbc->basic->id)->where('id', '!=', $cbc->id);
+        })->get();
+        $bloods = BloodCheck::all();
+        return Inertia::render('Specific/CbcEdit', ['cbc' => $cbc, 'mamals' => $mamals, 'bloods' => $bloods]);
+    }
+
+    public function chimestry()
+    {
+        $chimestry = Chimestry::with(['bloodcheck']);
+        $total = (clone $chimestry)->count();
+        $incident = (clone $chimestry)->whereHas('bloodCheck', function ($query) {
+            $query->where('name', '=', 'Incidentil');
+        })->count();
+        $qurterly = (clone $chimestry)->whereHas('bloodCheck', function ($query) {
+            $query->where('name', '=', 'Quarterly');
+        })->count();
+        return Inertia::render('Specific/Chimestry', ['total' => $total, 'incident' => $incident, 'qurterly' => $qurterly]);
+    }
+    public function chimestrycreate($basic)
+    {
+        $basic = BasicInformation::where('id', '=', $basic)->with(['templete.user'])->first();
+        if (!$basic) {
+            return Inertia::render('Error', ['status' => '404', 'message' => 'Basic Information not found!']);
+        }
+        if ($basic->date->date != now()->format('Y-m-d')) {
+            return Inertia::render('Error', ['status' => '409', 'message' => 'Create Basic Information first!']);
+        }
+        $mamals = Mamals::whereDoesntHave('chimestry', function ($query) use ($basic) {
+            $query->where('basic_information_id', '=', $basic->id);
+        })->get();
+        $bloods = BloodCheck::all();
+        return Inertia::render('Specific/ChimestryCreate', ['basic' => $basic, 'mamals' => $mamals, 'bloods' => $bloods]);
+    }
+    public function chimestryedit($id)
+    {
+        $chimestry = Chimestry::where('id', '=', $id)->with(['basic', 'mammal', 'bloodCheck'])->first();
+        if (!$chimestry) {
+            return Inertia::render('Error', ['status' => '404', 'message' => 'Chimestry Report not found!']);
+        }
+        if ($chimestry?->approval) {
+            return Inertia::render('Error', ['status' => '409', 'message' => 'Chimestry Report has been approved! You are not allowed to edit it.']);
+        }
+        $mamals = Mamals::whereDoesntHave('chimestry', function ($query) use ($chimestry) {
+            $query->where('basic_information_id', '=', $chimestry->basic->id)->where('id', '!=', $chimestry->id);
+        })->get();
+        $bloods = BloodCheck::all();
+        return Inertia::render('Specific/ChimestryEdit', ['chimestry' => $chimestry, 'mamals' => $mamals, 'bloods' => $bloods]);
     }
 }

@@ -20,7 +20,7 @@ return new class extends Migration
             $table->foreignId('time_id')->constrained(
                 table: 'times',
                 indexName: 'templete_times_time_id'
-            );
+            )->cascadeOnDelete();
             $table->timestamps();
         });
     }

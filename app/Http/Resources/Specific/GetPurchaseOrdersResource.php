@@ -37,7 +37,14 @@ class GetPurchaseOrdersResource extends JsonResource
                 'approved' => $this->latestApprove->approved,
                 'revised' => $this->latestApprove->revised,
                 'remark' => $this->latestApprove->remark,
-                'at' => $this->latestApprove->created_at
+                'at' => $this->latestApprove->created_at,
+                'arrive' => $this->latestApprove?->arrive ? [
+                    'id' => $this->latestApprove->arrive->id,
+                    'approved' => $this->latestApprove->arrive->approved,
+                    'revised' => $this->latestApprove->arrive->revised,
+                    'remark' => $this->latestApprove->arrive->remark,
+                    'at' => $this->latestApprove->arrive->created_at,
+                ] : null,
             ] : null,
         ];
     }

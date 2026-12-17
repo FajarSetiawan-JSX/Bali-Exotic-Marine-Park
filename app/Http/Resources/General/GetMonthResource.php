@@ -21,50 +21,32 @@ class GetMonthResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $user = Auth::user();
         return [
             'id' => $this->id,
             'month' => $this->month,
-            'date' => $this->date->map(function ($item) use ($user) {
-                $date = Carbon::parse($item->date);
-                $schedule = Schedule::where('date_id', '=', $item->id)->with(['templete.user', 'templete.divisionworktime.division', 'templete.templetetime.time', 'templete.divisionworktime.worktime', 'absen']);
-                if ($user->getlevel() == 1) {
-                    $schedule = $schedule->get();
-                } elseif ($user->getlevel() == 2) {
-                    $division = AssignSupervisor::where('user_id', '=', $user->id)->pluck('division_id');
-                    $users = User::whereHas('divisionPosition.divisionPosition.division', function ($query) use ($division) {
-                        $query->where('name', '=', $division);
-                    })->pluck('id');
-                    $schedule = $schedule->whereHas('templete.user', function ($q) use ($users) {
-                        $q->whereIn('id', $users);
-                    })->get();
-                } else {
-                    $division = $user->getdivision();
-                    $users = User::whereHas('divisionPosition.divisionPosition.division', function ($query) use ($division) {
-                        $query->where('name', '=', $division);
-                    })->pluck('id');
-                    $schedule = $schedule->whereHas('templete.user', function ($q) use ($users) {
-                        $q->whereIn('id', $users);
-                    })->get();
-                }
+            'date' => $this->date->map(function ($item) {
                 return [
                     'id' => $item->id,
-                    'original' => $item->date,
-                    'date' => $date->day,
-                    'day' => $date->format('l'),
-                    'schedule' => $schedule->map(function ($schedule) {
+                    'date' => $item->date,
+                    'schedule' => $item->schedule->map(function ($schedule) {
                         return [
                             'id' => $schedule->id,
-                            'user' => $schedule->templete->user->name,
-                            'templete' => $schedule->templete->name,
-                            'work_time' => $schedule->templete->divisionworktime->worktime->name,
-                            'work' => $schedule->templete->divisionworktime->work,
-                            'start' => $schedule->templete->templetetime->time->start ?? null,
-                            'end' => $schedule->templete->templetetime->time->end ?? null,
-                            'division' => $schedule->templete->divisionworktime->division->name,
-                            'absen' => $schedule->absen?->reason ?? null
+                            'templete' => [
+                                'id' => $schedule->templete->id,
+                                'name' => $schedule->templete->name,
+                                'work' => $schedule->templete->divisionworktime,
+                                'user' => [
+                                    'id' => $schedule->templete->user->id,
+                                    'name' => $schedule->templete->user->name,
+                                    'profile' => $schedule->templete->user->profile ?? null,
+                                    'division' => $schedule->templete->user->getdivision() ?? null,
+                                    'position' => $schedule->templete->user->getposition() ?? null,
+                                ],
+                                'start' => $schedule->templete->templetetime?->time->start ?? null,
+                                'end' => $schedule->templete->templetetime?->time->end ?? null,
+                            ],
                         ];
-                    })
+                    }),
                 ];
             }),
         ];

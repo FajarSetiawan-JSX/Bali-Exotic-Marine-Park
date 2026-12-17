@@ -21,13 +21,11 @@ return new class extends Migration
                 table: 'purchase_order_approvals',
                 indexName: 'arrives_purchase_order_approval_id'
             )->cascadeOnDelete();
-            $table->string('supplier');
-            $table->string('item');
             $table->decimal('nominal', 15, 0);
             $table->integer('pcs');
             $table->text('remark');
             $table->text('img')->nullable();
-            $table->boolean('approve')->nullable();
+            $table->boolean('approve')->default(FALSE);
             $table->timestamp('approve_at')->nullable();
             $table->timestamps();
         });

@@ -5,13 +5,13 @@ import { onMounted, ref, watch } from 'vue';
 import axios from 'axios';
 import { eror } from '@/Helper/Toast';
 const emit = defineEmits(['close', 'success']);
-const props = defineProps(['division']);
+const props = defineProps(['time']);
 const show = ref(false);
 const loading = ref(false);
 async function hapus() {
     try{
         loading.value = true;
-        const response = await axios.delete(route('super.admin.time.delete', props?.division?.id));
+        const response = await axios.delete(route('super.admin.time.delete', props?.time?.id));
         emit('success')
     }catch(error){
         eror(error?.response?.status, error?.response?.data?.message);

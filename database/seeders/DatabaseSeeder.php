@@ -3,11 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\Area;
+use App\Models\BloodCheck;
 use App\Models\bookingMethode;
 use App\Models\Contract;
 use App\Models\Division;
 use App\Models\DivisionPosition;
-use App\Models\DivisionReport; //FIX: ditambah untuk seeding division report
 use App\Models\Level;
 use App\Models\Mamals;
 use App\Models\Methode;
@@ -18,18 +18,14 @@ use App\Models\Product;
 use App\Models\Program;
 use App\Models\Question;
 use App\Models\Reason;
-use App\Models\Report; //FIX: ditambah untuk seeding report
-use App\Models\SessionWork;
+use App\Models\Report;
 use App\Models\Supplier;
 use App\Models\Templete;
-use App\Models\TypeSchedule;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\WorkTime;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -42,6 +38,15 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        //Blood Check
+        BloodCheck::create([
+            'name' => 'Quarterly',
+            'slug' => 'quarterly'
+        ]);
+        BloodCheck::create([
+            'name' => 'Incidentil',
+            'slug' => 'incidentil'
+        ]);
 
         //supplier
         Supplier::create([
@@ -452,6 +457,13 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Halaman Schedule Daily untuk membuat jadwal harian dalam 1 bulan. Hanya Head of Division yang dizinkan oleh sistem.'
         ]);
+        $scheduledailyedit = $get->web()->create([
+            'name' => 'Schedule Daily Edit page',
+            'slug' => 'schedule-daily-edit-page',
+            'route' => 'head.schedule.daily.edit',
+            'scope' => 'Specific',
+            'description' => 'Halaman Schedule Daily Edit untuk mengedit jadwal harian dalam 1 bulan. Hanya Head of Division yang dizinkan oleh sistem.'
+        ]);
         $reschedule = $get->web()->create([
             'name' => 'Reschedule page',
             'slug' => 'reschedule-page',
@@ -485,14 +497,21 @@ class DatabaseSeeder extends Seeder
             'slug' => 'basic-information-page',
             'route' => 'daily.basic',
             'scope' => 'Specific',
-            'description' => 'Halaman Basic Information Page sebagai halaman utama sebelum membuat daily bagi semua user. Akses ke halaman ini untuk semua orang.'
+            'description' => 'Halaman Basic Information Page sebagai halaman utama sebelum membuat daily bagi semua user. Akses ke halaman ini untuk user level 3.'
+        ]);
+        $dailyTask = $get->Web()->create([
+            'name' => 'Daily Task page',
+            'slug' => 'daily-task-page',
+            'route' => 'specific.daily',
+            'scope' => 'Specific',
+            'description' => 'Halaman Daily Task page sebagai halaman utama untuk menampilkan tugas harian. Akses ke halaman ini hanya untuk user level 3 dengan posisi Head.'
         ]);
         $basicDetail = $get->Web()->create([
             'name' => 'Basic Detail Information page',
             'slug' => 'basic-detail-information-page',
             'route' => 'daily.basic.detail',
             'scope' => 'Specific',
-            'description' => 'Halaman Basic Information Page sebagai halaman utama sebelum membuat daily bagi semua user. Akses ke halaman ini untuk semua orang.'
+            'description' => 'Halaman Basic Information Page sebagai halaman utama sebelum membuat daily bagi semua user. Akses ke halaman ini untuk semua orang user level 3.'
         ]);
         $patrolDaily = $get->web()->create([
             'name' => 'Daily Patrol page',
@@ -541,10 +560,8 @@ class DatabaseSeeder extends Seeder
             'slug' => 'new-incident-page',
             'route' => 'incident.create',
             'scope' => 'Specific',
-            //FIX: incident dimiliki seluruh divisi level 3, bukan hanya security
             'description' => 'Halaman yang menampilkan form question incident baru. Akses ke halaman ini untuk seluruh user divisi level 3, supervisor tidak memiliki akses.'
         ]);
-        //FIX: web.php incident.edit belum ada di seeding
         $incidentEdit = $get->web()->create([
             'name' => 'Edit Incident page',
             'slug' => 'edit-incident-page',
@@ -554,7 +571,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $bookingmethode = $get->web()->create([
             'name' => 'Booking Methode page',
-            //FIX: slug sebelumnya 'booking-mrthode-page' (typo)
             'slug' => 'booking-methode-page',
             'route' => 'super.admin.booking.methode',
             'scope' => 'Super Admin',
@@ -656,7 +672,6 @@ class DatabaseSeeder extends Seeder
             'slug' => 'notification-page',
             'route' => 'specific.notification',
             'scope' => 'Specific',
-            //FIX: supervisor ikut memiliki akses, typo Diviision diperbaiki
             'description' => 'Halaman Notification page merupakan halaman untuk menejemen notifikasi. Akses ke halaman ini hanya untuk Super Admin, Supervisor, HRD dan Head of Division.'
         ]);
         $mammalsreport = $get->Web()->create([
@@ -715,7 +730,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Halaman Control Create merupakan halaman untuk membuat laporan control berdasarkan ID Basic. Akses ke halaman ini hanya untuk user level 3 yang terdapat control report.'
         ]);
-        //FIX: web.php control.edit belum ada di seeding
         $controlEdit = $get->web()->create([
             'name' => 'Control Edit page',
             'slug' => 'control-edit-page',
@@ -744,7 +758,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Halaman Control Preview merupakan halaman untuk melihat laporan detail control pada sistem. Akses ke halaman ini hanya untuk user level 3 yang terdapat control report dan Supervisor'
         ]);
-        //FIX: web.php Opening & Closing Gear Check belum ada di seeding (khusus divisi Multimedia, supervisor hanya melihat)
         $openinggearpage = $get->web()->create([
             'name' => 'Opening Gear Check page',
             'slug' => 'opening-gear-check-page',
@@ -843,18 +856,11 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Halaman yang menampilkan daftar kehadiran karyawan. Akses ke halaman ini untuk semua user.'
         ]);
-        $consensts = $get->web()->create([
-            'name' => 'Consents page',
-            'slug' => 'consents-page',
-            'route' => 'specific.consents',
-            'scope' => 'Specific',
-            'description' => 'Halaman yang menampilkan daftar consents atau permintaan persetujuan yang melibatkan anda. Akses ke halaman ini untuk semua user level 3.'
-        ]);
         $effective = $get->web()->create([
             'name' => 'Effective Schedule page',
             'slug' => 'effective-schedule-page',
-            'route' => 'specific.effective.schedule',
-            'scope' => 'Specific',
+            'route' => 'effective.schedule',
+            'scope' => 'General',
             'description' => 'Halaman yang menampilkan jadwal efektif, Akses ke halaman ini hanya untuk Super Admin, Supervisor dan HRD.'
         ]);
         $arrive = $get->web()->create([
@@ -863,6 +869,69 @@ class DatabaseSeeder extends Seeder
             'route' => 'specific.purchase.order.arrive',
             'scope' => 'Specific',
             'description' => 'Halaman yang menampilkan daftar arrive dari Purchase Order pada sistem. Akses ke halaman ini hanya untuk Supervisor dan Admin Inventory.'
+        ]);
+        $system = $get->web()->create([
+            'name' => 'System page',
+            'slug' => 'system-page',
+            'route' => 'super.admin.system',
+            'scope' => 'Super Admin',
+            'description' => 'Halaman yang menampilkan list tentang sistem. Akses ke halaman ini hanya untuk Super Admin.'
+        ]);
+        $cbc = $get->web()->create([
+            'name' => 'CBC page',
+            'slug' => 'cbc-page',
+            'route' => 'specific.cbc',
+            'scope' => 'Specific',
+            'description' => 'Halaman CBC. Akses ke halaman ini hanya untuk Super Admin, Supervisor, Head of AWF dan Veterinary.'
+        ]);
+        $cbcPreview = $get->web()->create([
+            'name' => 'CBC Result page',
+            'slug' => 'cbc-result-page',
+            'route' => 'specific.cbc.preview',
+            'scope' => 'Specific',
+            'description' => 'Halaman hasil CBC. Akses ke halaman ini hanya untuk Super Admin, Supervisor, Head of AWF dan Veterinary.'
+        ]);
+        $cbcCreate = $get->web()->create([
+            'name' => 'CBC Create page',
+            'slug' => 'cbc-create-page',
+            'route' => 'specific.cbc.create',
+            'scope' => 'Specific',
+            'description' => 'Halaman untuk membuat CBC. Akses ke halaman ini hanya untuk Veterinary.'
+        ]);
+        $cbcEdit = $get->web()->create([
+            'name' => 'CBC Edit page',
+            'slug' => 'cbc-edit-page',
+            'route' => 'specific.cbc.edit',
+            'scope' => 'Specific',
+            'description' => 'Halaman untuk mengedit CBC. Akses ke halaman ini hanya untuk Veterinary.'
+        ]);
+        $chimestry = $get->web()->create([
+            'name' => 'Chimestry page',
+            'slug' => 'chimestry-page',
+            'route' => 'specific.chimestry',
+            'scope' => 'Specific',
+            'description' => 'Halaman Chimestry. Akses ke halaman ini hanya untuk Super Admin, Supervisor, Head of AWF dan Veterinary.'
+        ]);
+        $chimestryPreview = $get->web()->create([
+            'name' => 'Chimestry Result page',
+            'slug' => 'chimestry-result-page',
+            'route' => 'specific.chimestry.preview',
+            'scope' => 'Specific',
+            'description' => 'Halaman hasil Chimestry. Akses ke halaman ini hanya untuk Super Admin, Supervisor, Head of AWF dan Veterinary.'
+        ]);
+        $chimestryCreate = $get->web()->create([
+            'name' => 'Chimestry Create page',
+            'slug' => 'chimestry-create-page',
+            'route' => 'specific.chimestry.create',
+            'scope' => 'Specific',
+            'description' => 'Halaman untuk membuat Chimestry. Akses ke halaman ini hanya untuk Veterinary.'
+        ]);
+        $chimestryEdit = $get->web()->create([
+            'name' => 'Chimestry Edit page',
+            'slug' => 'chimestry-edit-page',
+            'route' => 'specific.chimestry.edit',
+            'scope' => 'Specific',
+            'description' => 'Halaman untuk mengedit Chimestry. Akses ke halaman ini hanya untuk Veterinary.'
         ]);
 
         //Available api / api.php
@@ -1193,14 +1262,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'General',
             'description' => 'Access fitur untuk memperoleh jadwal lengkap dalam 1 bulan. Akses ini untuk semua posisi dan divisi yang tersedia pada sistem',
         ]);
-        $apimonthscheduledownload = $post->api()->create([
-            'name' => 'Download month schedule',
-            'slug' => 'download-month-schedule',
-            'route' => 'specific.schedule.download',
-            'url' => '/schedule/download',
-            'scope' => 'Specific',
-            'description' => 'Access fitur untuk mengunduh jadwal lengkap dalam 1 bulan. Akses fitur ini hanya dimiliki oleh Admin HR pada divisi Office.',
-        ]);
         $apimonthgenerate = $post->api()->create([
             'name' => 'New month schedule',
             'slug' => 'new-month-schedule',
@@ -1225,6 +1286,15 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access fitur untuk membuat schedule baru. Akses fitur ini hanya dimiliki oleh head of division.',
         ]);
+        $apischeduleedit = $patch->api()->create([
+            'name' => 'Update Schedule',
+            'slug' => 'update-schedule',
+            'route' => 'specific.schedule.update',
+            'url' => '/schedule',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk memperbarui schedule. Akses fitur ini hanya dimiliki oleh head of division.',
+        ]);
+
         $apireschedulecreate = $post->api()->create([
             'name' => 'New Reschedule',
             'slug' => 'new-reschedule',
@@ -1233,6 +1303,39 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access fitur untuk membuat reschedule. Akses fitur ini untuk seluruh user kecuali Super Admin dan user dengan divisi Supervisor.',
         ]);
+        $apipatchreschedule = $patch->api()->create([
+            'name' => 'Update Reschedule',
+            'slug' => 'update-reschedule',
+            'route' => 'specific.reschedule.update',
+            'url' => '/reschedule/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk memperbarui reschedule. Akses fitur ini untuk seluruh user kecuali Super Admin dan user dengan divisi Supervisor.',
+        ]);
+        $apideletereschedule = $delete->api()->create([
+            'name' => 'Delete Reschedule',
+            'slug' => 'delete-reschedule',
+            'route' => 'specific.reschedule.delete',
+            'url' => '/reschedule/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk menghapus reschedule. Akses fitur ini untuk seluruh user kecuali Super Admin dan user dengan divisi Supervisor.',
+        ]);
+        $apiapprovereschedule = $patch->api()->create([
+            'name' => 'Approve Reschedule',
+            'slug' => 'approve-reschedule',
+            'route' => 'specific.reschedule.approval',
+            'url' => '/reschedule/{id}/approval',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk menyetujui reschedule. Akses fitur ini untuk head of division.',
+        ]);
+        $apiacknowledgedreschedule = $patch->api()->create([
+            'name' => 'Acknowledged Reschedule',
+            'slug' => 'acknowledged-reschedule',
+            'route' => 'specific.reschedule.acknowledged',
+            'url' => '/reschedule/{id}/acknowledged',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk menandai reschedule sebagai telah disketahui. Akses fitur ini untuk supervisor.',
+        ]);
+
         $apireschedule = $get->api()->create([
             'name' => 'Access Reschedule',
             'slug' => 'access-reschedule',
@@ -1253,10 +1356,18 @@ class DatabaseSeeder extends Seeder
         $apibasic = $get->api()->create([
             'name' => 'Access Daily Basic Information',
             'slug' => 'access-daily-basic-information',
-            'route' => 'specific.basics.information.daily',
+            'route' => 'specific.basics.information.daily.index',
             'url' => '/basics',
             'scope' => 'Specific',
-            'description' => 'Access fitur untuk memperoleh Daily Basic Information dari daily report seluruh user. Akses fitur ini untuk seluruh user.',
+            'description' => 'Access fitur untuk memperoleh Daily Basic Information dari daily report seluruh user. Akses fitur ini untuk Super Admin, Supervisor (Head dan Staff), serta Head dari setiap divisi.',
+        ]);
+        $apidailytaskpersonal = $get->api()->create([
+            'name' => 'Access Daily Task',
+            'slug' => 'access-daily-task',
+            'route' => 'specific.basics.information.daily.personal',
+            'url' => '/dailies',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk memperoleh Daily Basic Information dari halaman daily task. Akses fitur ini untuk seluruh user level 3.',
         ]);
         $apibasiccreate = $post->api()->create([
             'name' => 'New Daily Basic Information',
@@ -1272,7 +1383,7 @@ class DatabaseSeeder extends Seeder
             'route' => 'specific.basics.information.daily.done',
             'url' => '/basic/{id}/done',
             'scope' => 'Specific',
-            'description' => 'Access fitur untuk mengubah status basic information. Akses ke fitur ini hanya untuk Supervisor dan user level 3.',
+            'description' => 'Access fitur untuk mengubah status basic information. Akses fitur ini untuk seluruh user level 3.',
         ]);
         $apipatchbasic = $patch->api()->create([
             'name' => 'Update Daily Basic Information',
@@ -1280,7 +1391,7 @@ class DatabaseSeeder extends Seeder
             'route' => 'specific.basics.information.daily.update',
             'url' => '/basic/{id}',
             'scope' => 'Specific',
-            'description' => 'Access fitur untuk mengubah information basic information. Akses ke fitur ini hanya untuk Supervisor.',
+            'description' => 'Access fitur untuk mengubah information basic information. Akses fitur ini untuk seluruh user level 3.',
         ]);
         $apideletebasic = $delete->api()->create([
             'name' => 'Delete Daily Basic Information',
@@ -1289,6 +1400,22 @@ class DatabaseSeeder extends Seeder
             'url' => '/basic/{id}',
             'scope' => 'Specific',
             'description' => 'Access fitur untuk menghapus basic information. Akses ke fitur ini hanya untuk Supervisor.',
+        ]);
+        $apibasicapprove = $post->api()->create([
+            'name' => 'Approve Daily Basic Information',
+            'slug' => 'approve-daily-basic-information',
+            'route' => 'specific.basics.information.daily.approve',
+            'url' => '/basic/{id}/approve',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk mengetahui approve basic information yang telah done. Akses fitur ini hanya untuk user level 3 dengan posisi Head.',
+        ]);
+        $apibasicacknowledged = $post->api()->create([
+            'name' => 'Acknowledged Daily Basic Information',
+            'slug' => 'acknowledged-daily-basic-information',
+            'route' => 'specific.basics.information.daily.acknowledged',
+            'url' => '/basic/{id}/acknowledged',
+            'scope' => 'Specific',
+            'description' => 'Access fitur untuk mengetahui Daily Basic Information yang telah selesai. Akses fitur ini specific untuk supervisor.',
         ]);
 
         $apipatrols = $get->api()->create([
@@ -1313,7 +1440,6 @@ class DatabaseSeeder extends Seeder
             'route' => 'specific.patrol.show',
             'url' => '/patrol/{basic}',
             'scope' => 'Specific',
-            //FIX: patrol hanya milik security (facility dihapus)
             'description' => 'Access fitur untuk memperoleh Daily Patrol berdasarkan ID Basic Information yang telah dibuat oleh user pada divisi security. Akses fitur ini hanya untuk user Divisi Security.',
         ]);
         $apipatchpatrol = $patch->api()->create([
@@ -1348,7 +1474,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access untuk menandai patrol berdasarkan ID sebagai selesai atau diketahui supervisor. Akses ke fitur ini hanya untuk supervisor',
         ]);
-        //FIX: api.php specific.patrol.approve belum ada di seeding
         $apipostpatrolapprove = $post->api()->create([
             'name' => 'Approve Patrol',
             'slug' => 'approve-patrol',
@@ -1406,7 +1531,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access fitur untuk memperoleh detail Incidents report dari seluruh User. Akses fitur ini hanya untuk user level 2 dan 3.',
         ]);
-        //FIX: api.php specific.incident.report.approve belum ada di seeding
         $apipostincidentapprove = $post->api()->create([
             'name' => 'Approve Incident',
             'slug' => 'approve-incident',
@@ -1546,6 +1670,22 @@ class DatabaseSeeder extends Seeder
             'url' => '/absen/{id}',
             'scope' => 'Specific',
             'description' => 'Access untuk menghapus absen berdasarkan ID. Akses ke fitur ini untuk Admin HR',
+        ]);
+        $apipatchabsenapprove = $patch->api()->create([
+            'name' => 'Approve Absen',
+            'slug' => 'approve-absen',
+            'route' => 'specific.absen.approval',
+            'url' => '/absen/{id}/approval',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menyetujui absen berdasarkan ID. Akses ke fitur ini untuk Head of Division.',
+        ]);
+        $apipatchabsenacknowledged = $patch->api()->create([
+            'name' => 'Acknowledge Absen',
+            'slug' => 'acknowledge-absen',
+            'route' => 'specific.absen.acknowledged',
+            'url' => '/absen/{id}/acknowledged',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menandai absen telah diketahui berdasarkan ID. Akses ke fitur ini untuk Supervisor.',
         ]);
 
         $apimethodebookings = $get->api()->create([
@@ -1961,21 +2101,155 @@ class DatabaseSeeder extends Seeder
             'description' => 'Access untuk menghapus kontrak user berdasarkan ID kontrak. Akses ke fitur ini hanya untuk Admin HR',
         ]);
 
-        $apiuserdownloadpdf = $get->api()->create([
-            'name' => 'Download User PDF',
-            'slug' => 'download-user-pdf',
-            'route' => 'user.download.pdf',
-            'url' => '/user/{id}/pdf',
+        $apiuserdownloadpdfrequest = $post->api()->create([
+            'name' => 'Request Download User PDF',
+            'slug' => 'request-download-user-pdf',
+            'route' => 'specific.request.download.pdf.user',
+            'url' => '/download-pdf/user',
             'scope' => 'Specific',
-            'description' => 'Access untuk mengunduh kontrak user berdasarkan ID dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR',
+            'description' => 'Access untuk meminta pengunduhan kontrak user dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
         ]);
-        $apiuseralldownloadpdf = $get->api()->create([
+        $apiuserdownloadxlsxrequest = $post->api()->create([
+            'name' => 'Request Download User XLSX',
+            'slug' => 'request-download-user-xlsx',
+            'route' => 'specific.request.download.xlsx.user',
+            'url' => '/download-xlsx/user',
+            'scope' => 'Specific',
+            'description' => 'Access untuk meminta pengunduhan kontrak user dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apidownloadfile = $get->api()->create([
+            'name' => 'Download File',
+            'slug' => 'download-file',
+            'route' => 'specific.download.file',
+            'url' => '/download/ready/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk meminta file PDF dari sistem setelah proses request selesai. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apiacessreadyfile = $delete->api()->create([
+            'name' => 'Access File Ready',
+            'slug' => 'access-file-ready',
+            'route' => 'specific.request.download.ready',
+            'url' => '/download/ready',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menghapus file PDF dari sistem setelah proses request selesai. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+
+        $apiuseralldownloadpdf = $post->api()->create([
             'name' => 'Download All User PDF',
             'slug' => 'download-all-user-pdf',
-            'route' => 'user.all.download.pdf',
-            'url' => '/user/pdf',
+            'route' => 'specific.request.download.pdf.user.all',
+            'url' => '/download-pdf/users',
             'scope' => 'Specific',
-            'description' => 'Access untuk mengunduh all data user dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR',
+            'description' => 'Access untuk mengunduh all data user dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apiuseralldownloadxlsx = $post->api()->create([
+            'name' => 'Download All User XLSX',
+            'slug' => 'download-all-user-xlsx',
+            'route' => 'specific.request.download.xlsx.user.all',
+            'url' => '/download-xlsx/users',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh all data user dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+
+        $apischeduledownloadxlsx = $post->api()->create([
+            'name' => 'Download Schedule XLSX',
+            'slug' => 'download-schedule-xlsx',
+            'route' => 'specific.request.download.xlsx.schedule',
+            'url' => '/download-xlsx/schedule',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh schedule fixed dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apischeduledownloadpdf = $post->api()->create([
+            'name' => 'Download Schedule PDF',
+            'slug' => 'download-schedule-pdf',
+            'route' => 'specific.request.download.pdf.schedule',
+            'url' => '/download-pdf/schedule',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh schedule fixed dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+
+        $apieffectivescheduledownloadxlsx = $post->api()->create([
+            'name' => 'Download Effective Schedule XLSX',
+            'slug' => 'download-effective-schedule-xlsx',
+            'route' => 'specific.request.download.xlsx.schedule.effective',
+            'url' => '/download-xlsx/effective-schedule',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh effective schedule dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apieffectivescheduledownloadpdf = $post->api()->create([
+            'name' => 'Download Effective Schedule PDF',
+            'slug' => 'download-effective-schedule-pdf',
+            'route' => 'specific.request.download.pdf.schedule.effective',
+            'url' => '/download-pdf/effective-schedule',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh effective schedule dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+
+        $apirescheduledownloadxlsx = $post->api()->create([
+            'name' => 'Download Reschedule XLSX',
+            'slug' => 'download-reschedule-xlsx',
+            'route' => 'specific.request.download.xlsx.reschedule',
+            'url' => '/download-xlsx/reschedule',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh reschedule dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apirescheduledownloadpdf = $post->api()->create([
+            'name' => 'Download Reschedule PDF',
+            'slug' => 'download-reschedule-pdf',
+            'route' => 'specific.request.download.pdf.reschedule',
+            'url' => '/download-pdf/reschedule',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh reschedule dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+
+        $apiabsencedownloadxlsx = $post->api()->create([
+            'name' => 'Download Absence XLSX',
+            'slug' => 'download-absence-xlsx',
+            'route' => 'specific.request.download.xlsx.absence',
+            'url' => '/download-xlsx/absence',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh absence dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apiabsencedownloadpdf = $post->api()->create([
+            'name' => 'Download Absence PDF',
+            'slug' => 'download-absence-pdf',
+            'route' => 'specific.request.download.pdf.absence',
+            'url' => '/download-pdf/absence',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh absence dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+
+        $apipresencedownloadxlsx = $post->api()->create([
+            'name' => 'Download Presence XLSX',
+            'slug' => 'download-presence-xlsx',
+            'route' => 'specific.request.download.xlsx.presence',
+            'url' => '/download-xlsx/presence',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh presence dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apipresencedownloadpdf = $post->api()->create([
+            'name' => 'Download Presence PDF',
+            'slug' => 'download-presence-pdf',
+            'route' => 'specific.request.download.pdf.presence',
+            'url' => '/download-pdf/presence',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh presence dalam bentuk PDF. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apipresenceupload = $post->api()->create([
+            'name' => 'Upload Presence',
+            'slug' => 'upload-presence',
+            'route' => 'specific.request.upload.presence',
+            'url' => '/upload/presence',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunggah presence. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
+        ]);
+        $apitempletepresencedownloadxlsx = $post->api()->create([
+            'name' => 'Download Templete Presence XLSX',
+            'slug' => 'download-templete-presence-xlsx',
+            'route' => 'specific.request.download.xlsx.templete.presence',
+            'url' => '/download-xlsx/templete-presence',
+            'scope' => 'Specific',
+            'description' => 'Access untuk mengunduh templete presence dalam bentuk XLSX. Akses ke fitur ini hanya untuk Admin HR dan Super Admin.',
         ]);
 
         $apiaccesscontracts = $get->api()->create([
@@ -2043,22 +2317,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access untuk menghapus Order pada sistem berdasarkan parameter ID Order. Akses ke fitur ini hanya untuk Supervisor.',
         ]);
-        // $apiconfirmorder = $patch->api()->create([
-        //     'name' => 'Confirm Order',
-        //     'slug' => 'confirm-order',
-        //     'route' => 'specific.order.confirm',
-        //     'url' => '/order/{id}/confirm',
-        //     'scope' => 'Specific',
-        //     'description' => 'Access untuk mengkonfirmasi Order pada sistem berdasarkan parameter ID Order. Akses ke fitur ini hanya untuk Supervisor.',
-        // ]);
-        // $apiarriveorder = $patch->api()->create([
-        //     'name' => 'Arrive Order',
-        //     'slug' => 'arrive-order',
-        //     'route' => 'specific.order.arrived',
-        //     'url' => '/order/{id}/arrived',
-        //     'scope' => 'Specific',
-        //     'description' => 'Access untuk mengkonfirmasi ulang Purchase Order pada sistem berdasarkan parameter ID Order (apabila barang sudah sampai). Akses ke fitur ini hanya untuk Admin Inventory.',
-        // ]);
         $apiorderapprove = $post->api()->create([
             'name' => 'Approve Order',
             'slug' => 'approve-order',
@@ -2402,7 +2660,6 @@ class DatabaseSeeder extends Seeder
             'name' => 'Access Control Report',
             'slug' => 'access-control-report',
             'route' => 'specific.control.index',
-            //FIX: url disesuaikan dengan api.php (/controls, sebelumnya /control)
             'url' => '/controls',
             'scope' => 'Specific',
             'description' => 'Access fitur untuk melihat contol report. Akses fitur ini untuk seluruh user level 2 dan level 3 yang memiliki report control.',
@@ -2419,7 +2676,6 @@ class DatabaseSeeder extends Seeder
             'name' => 'New Control Report',
             'slug' => 'new-control-report',
             'route' => 'specific.control.store',
-            //FIX: url disesuaikan dengan api.php (/control, sebelumnya tanpa slash di depan)
             'url' => '/control',
             'scope' => 'Specific',
             'description' => 'Access fitur untuk membuat contol report baru pada sistem. Akses fitur ini hanya untuk user level 3 yang memiliki report control.',
@@ -2452,12 +2708,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'Done Control Report',
             'slug' => 'done-control-report',
             'route' => 'specific.control.done',
-            //FIX: url disesuaikan dengan api.php (/control/acknowledged/{id}, sebelumnya /control/done/{id})
             'url' => '/control/acknowledged/{id}',
             'scope' => 'Specific',
             'description' => 'Access untuk menandai control report berdasarkan ID control report sebagai selesai atau diketahui oleh supervisor. Akses ke fitur ini hanya untuk user level 2.',
         ]);
-        //FIX: api.php specific.control.approve belum ada di seeding
         $apipostcontrolapprove = $post->api()->create([
             'name' => 'Approve Control Report',
             'slug' => 'approve-control-report',
@@ -2466,7 +2720,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access untuk menyetujui (approve) Control Report berdasarkan ID Sheet. Akses ke fitur ini hanya untuk Head of masing-masing divisi level 3, kecuali security.',
         ]);
-        //FIX: api.php Opening & Closing Gear Check belum ada di seeding (khusus divisi Multimedia)
         $apiopeninggears = $get->api()->create([
             'name' => 'Access Opening Gear Checks',
             'slug' => 'access-opening-gear-checks',
@@ -2563,6 +2816,102 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access untuk menandai Closing Gear Check sebagai mengetahui berdasarkan ID. Akses ke fitur ini hanya untuk Supervisor.',
         ]);
+        $apiaccesscbc = $get->api()->create([
+            'name' => 'Access CBC',
+            'slug' => 'access-cbc',
+            'route' => 'specific.cbc.index',
+            'url' => '/cbcs',
+            'scope' => 'Specific',
+            'description' => 'Access untuk memperoleh CBC. Akses fitur ini hanya untuk Super Admin, Supervisor, Head of AWF dan Veterinary.',
+        ]);
+        $apipostcbc = $post->api()->create([
+            'name' => 'New CBC',
+            'slug' => 'new-cbc',
+            'route' => 'specific.cbc.store',
+            'url' => '/cbs',
+            'scope' => 'Specific',
+            'description' => 'Access untuk membuat CBC. Akses fitur ini hanya untuk Veterinary.',
+        ]);
+        $apipatchcbc = $patch->api()->create([
+            'name' => 'Update CBC',
+            'slug' => 'update-cbc',
+            'route' => 'specific.cbc.update',
+            'url' => '/cbs/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk memperbarui CBC berdasarkan ID. Akses fitur ini hanya untuk Veterinary.',
+        ]);
+        $apideletecbc = $delete->api()->create([
+            'name' => 'Delete CBC',
+            'slug' => 'delete-cbc',
+            'route' => 'specific.cbc.delete',
+            'url' => '/cbs/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menghapus CBC berdasarkan ID. Akses fitur ini hanya untuk Veterinary.',
+        ]);
+        $apipostcbcapproval = $post->api()->create([
+            'name' => 'Approve CBC',
+            'slug' => 'approve-cbc',
+            'route' => 'specific.cbc.approval',
+            'url' => '/cbs/approval/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menyetujui CBC. Akses fitur ini hanya untuk Head of AWF.',
+        ]);
+        $apipatchcbcacknowledged = $patch->api()->create([
+            'name' => 'Acknowledge CBC',
+            'slug' => 'acknowledge-cbc',
+            'route' => 'specific.cbc.acknowledged',
+            'url' => '/cbs/acknowledged/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menandai CBC telah diketahui. Akses fitur ini hanya untuk Supervisor.',
+        ]);
+        $apiaccesschimestry = $get->api()->create([
+            'name' => 'Access Chimestry',
+            'slug' => 'access-chimestry',
+            'route' => 'specific.chimestries.index',
+            'url' => '/chimestries',
+            'scope' => 'Specific',
+            'description' => 'Access untuk memperoleh Chimestry. Akses fitur ini hanya untuk Super Admin, Supervisor, Head of AWF dan Veterinary.',
+        ]);
+        $apipostchimestry = $post->api()->create([
+            'name' => 'New Chimestry',
+            'slug' => 'new-chimestry',
+            'route' => 'specific.chimestry.store',
+            'url' => '/chimestry',
+            'scope' => 'Specific',
+            'description' => 'Access untuk membuat Chimestry. Akses fitur ini hanya untuk Veterinary.',
+        ]);
+        $apipatchchimestry = $patch->api()->create([
+            'name' => 'Update Chimestry',
+            'slug' => 'update-chimestry',
+            'route' => 'specific.chimestry.update',
+            'url' => '/chimestry/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk memperbarui Chimestry berdasarkan ID. Akses fitur ini hanya untuk Veterinary.',
+        ]);
+        $apideletechimestry = $delete->api()->create([
+            'name' => 'Delete Chimestry',
+            'slug' => 'delete-chimestry',
+            'route' => 'specific.chimestry.delete',
+            'url' => '/chimestry/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menghapus Chimestry berdasarkan ID. Akses fitur ini hanya untuk Veterinary.',
+        ]);
+        $apipostchimestryapproval = $post->api()->create([
+            'name' => 'Approve Chimestry',
+            'slug' => 'approve-chimestry',
+            'route' => 'specific.chimestry.approval',
+            'url' => '/chimestry/approval/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menyetujui Chimestry. Akses fitur ini hanya untuk Head of AWF.',
+        ]);
+        $apipatchchimestryacknowledged = $patch->api()->create([
+            'name' => 'Acknowledge Chimestry',
+            'slug' => 'acknowledge-chimestry',
+            'route' => 'specific.chimestry.acknowledged',
+            'url' => '/chimestry/acknowledged/{id}',
+            'scope' => 'Specific',
+            'description' => 'Access untuk menandai Chimestry telah diketahui. Akses fitur ini hanya untuk Supervisor.',
+        ]);
         $apimaintenances = $get->api()->create([
             'name' => 'Work Order Maintenances',
             'slug' => 'work-order-maintenances',
@@ -2603,7 +2952,6 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access untuk menandai Maintenance dari Work Order yang tersedia pada sistem sebagai selesai. Akses ke fitur ini hanya untuk Supervisor.',
         ]);
-
         $apiaccesssales = $get->api()->create([
             'name' => 'Access Sales',
             'slug' => 'access-sales',
@@ -2636,13 +2984,12 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access untuk menghapus Sale berdasarkan ID. Akses ke fitur ini hanya untuk divisi Multimedia.',
         ]);
-
         $apiaccesspresences = $get->api()->create([
             'name' => 'Access Presences',
             'slug' => 'access-presences',
-            'route' => 'general.presences.index',
+            'route' => 'specific.presences.index',
             'url' => '/presences',
-            'scope' => 'General',
+            'scope' => 'Specific',
             'description' => 'Access fitur untuk memperoleh Presences. Akses fitur ini hanya untuk semua user.',
         ]);
         $apipostpresences = $post->api()->create([
@@ -2653,45 +3000,29 @@ class DatabaseSeeder extends Seeder
             'scope' => 'Specific',
             'description' => 'Access fitur untuk membuat Presence baru. Akses fitur ini hanya untuk Admin HRD.',
         ]);
-        $apiaccessconsents = $get->api()->create([
-            'name' => 'Access Consents',
-            'slug' => 'access-consents',
-            'route' => 'specific.consents.index',
-            'url' => '/consents',
+        $apideletepresences = $delete->api()->create([
+            'name' => 'Delete Presence',
+            'slug' => 'delete-presence',
+            'route' => 'specific.presences.delete',
+            'url' => '/presence/{month}',
             'scope' => 'Specific',
-            'description' => 'Access fitur untuk memperoleh Consents atau permintaan persetujuan yang melibatkan anda. Akses fitur ini hanya untuk user level 3.',
-        ]);
-        $apipatchconsents = $patch->api()->create([
-            'name' => 'Update Consent',
-            'slug' => 'update-consent',
-            'route' => 'specific.consents.update',
-            'url' => '/consent/{id}',
-            'scope' => 'Specific',
-            'description' => 'Access fitur untuk memperbarui Consent (approve / reject) berdasarkan ID. Akses fitur ini hanya untuk user level 3.',
-        ]);
-        $apipostconsents = $post->api()->create([
-            'name' => 'New Consent Approval',
-            'slug' => 'new-consent-approval',
-            'route' => 'specific.consents.approval',
-            'url' => '/consent/{id}',
-            'scope' => 'Specific',
-            'description' => 'Access fitur untuk membuat Approval Consent berdasarkan ID. Akses fitur ini hanya untuk Supervisor.',
+            'description' => 'Access fitur untuk membuat Presence baru. Akses fitur ini hanya untuk Admin HRD.',
         ]);
         $apiaccesseffective = $get->api()->create([
             'name' => 'Access Effective Schedule',
             'slug' => 'access-effective-schedule',
-            'route' => 'specific.effective.schedule.index',
+            'route' => 'general.effective.schedule.index',
             'url' => '/schedule/effective',
-            'scope' => 'Specific',
-            'description' => 'Access fitur untuk memperoleh Effective Schedule. Akses fitur ini hanya untuk super admin, supervisor dan HRD.',
+            'scope' => 'General',
+            'description' => 'Access fitur untuk memperoleh Effective Schedule. Akses fitur ini untuk semua user.',
         ]);
-        $apieffectivedownload = $get->api()->create([
-            'name' => 'Download Effective Schedule',
-            'slug' => 'download-effective-schedule',
-            'route' => 'specific.effective.schedule.download',
-            'url' => '/schedule/effective/download',
-            'scope' => 'Specific',
-            'description' => 'Access fitur untuk memperoleh Effective Schedule. Akses fitur ini hanya untuk super admin, supervisor dan HRD.',
+        $apiaccesssystem = $get->api()->create([
+            'name' => 'Access System',
+            'slug' => 'access-system',
+            'route' => 'super.admin.system.index',
+            'url' => '/systems',
+            'scope' => 'Super Admin',
+            'description' => 'Access fitur untuk memperoleh informasi tentang sistem. Akses fitur ini hanya untuk Super Admin.',
         ]);
 
         //Unit
@@ -2821,9 +3152,6 @@ class DatabaseSeeder extends Seeder
             'web_id' => $worktype->id,
         ]);
         $headsuperadmin->web()->create([
-            'web_id' => $schedule->id,
-        ]);
-        $headsuperadmin->web()->create([
             'web_id' => $reschedule->id,
         ]);
         $headsuperadmin->web()->create([
@@ -2864,35 +3192,37 @@ class DatabaseSeeder extends Seeder
             'web_id' => $pool->id,
         ]);
         $headsuperadmin->web()->create([
-            'web_id' => $workorder->id,
-        ]);
-        $headsuperadmin->web()->create([
             'web_id' => $mamal->id,
         ]);
         $headsuperadmin->web()->create([
             'web_id' => $item->id,
         ]);
         $headsuperadmin->web()->create([
-            'web_id' => $control->id,
-        ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $patrolDailyPreview->id,
-        ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $incidentPreview->id,
-        ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $controlPreview->id,
-        ]);
-        //FIX: tambah akses $absences, $presences, $effective untuk $headsuperadmin
-        $headsuperadmin->web()->create([
-            'web_id' => $absences->id,
-        ]);
-        $headsuperadmin->web()->create([
             'web_id' => $presences->id,
         ]);
         $headsuperadmin->web()->create([
             'web_id' => $effective->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $system->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $absences->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $schedule->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $cbc->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $cbcPreview->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $chimestry->id,
+        ]);
+        $headsuperadmin->web()->create([
+            'web_id' => $chimestryPreview->id,
         ]);
         $headsuperadmin->api()->create([
             'api_id' => $webapi->id,
@@ -2997,9 +3327,6 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apideleteaccessapis->id,
         ]);
         $headsuperadmin->api()->create([
-            'api_id' => $apimonthschedule->id,
-        ]);
-        $headsuperadmin->api()->create([
             'api_id' => $apireschedule->id,
         ]);
         $headsuperadmin->api()->create([
@@ -3078,10 +3405,58 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apideleteprogramcategory->id,
         ]);
         $headsuperadmin->api()->create([
-            'api_id' => $apiuserdownloadpdf->id,
+            'api_id' => $apiuserdownloadpdfrequest->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiacessreadyfile->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apidownloadfile->id,
         ]);
         $headsuperadmin->api()->create([
             'api_id' => $apiuseralldownloadpdf->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiuserdownloadxlsxrequest->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiuseralldownloadxlsx->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apischeduledownloadxlsx->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apischeduledownloadpdf->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apirescheduledownloadxlsx->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apirescheduledownloadpdf->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiabsencedownloadxlsx->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiabsencedownloadpdf->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apipresencedownloadxlsx->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apipresencedownloadpdf->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apieffectivescheduledownloadxlsx->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apieffectivescheduledownloadpdf->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apipresenceupload->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apitempletepresencedownloadxlsx->id,
         ]);
         $headsuperadmin->api()->create([
             'api_id' => $apiaccesscontracts->id,
@@ -3179,12 +3554,29 @@ class DatabaseSeeder extends Seeder
         $headsuperadmin->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccesseffective untuk $headsuperadmin
         $headsuperadmin->api()->create([
             'api_id' => $apiaccesspresences->id,
         ]);
         $headsuperadmin->api()->create([
+            'api_id' => $apideletepresences->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiaccesssystem->id,
+        ]);
+        $headsuperadmin->api()->create([
             'api_id' => $apiaccesseffective->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apimonthschedule->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apibasic->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiaccesscbc->id,
+        ]);
+        $headsuperadmin->api()->create([
+            'api_id' => $apiaccesschimestry->id,
         ]);
 
         //SUPERVISOR
@@ -3217,13 +3609,7 @@ class DatabaseSeeder extends Seeder
             'web_id' => $profile->id,
         ]);
         $headsupervisor->web()->create([
-            'web_id' => $schedule->id,
-        ]);
-        $headsupervisor->web()->create([
             'web_id' => $reschedule->id,
-        ]);
-        $headsupervisor->web()->create([
-            'web_id' => $basicDaily->id,
         ]);
         $headsupervisor->web()->create([
             'web_id' => $basicDetail->id,
@@ -3263,9 +3649,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headsupervisor->web()->create([
             'web_id' => $userConteact->id,
-        ]);
-        $headsupervisor->web()->create([
-            'web_id' => $order->id,
         ]);
         $headsupervisor->web()->create([
             'web_id' => $notification->id,
@@ -3310,9 +3693,6 @@ class DatabaseSeeder extends Seeder
             'web_id' => $closinggearpreviewpage->id,
         ]);
         $headsupervisor->web()->create([
-            'web_id' => $absences->id,
-        ]);
-        $headsupervisor->web()->create([
             'web_id' => $presences->id,
         ]);
         $headsupervisor->web()->create([
@@ -3321,6 +3701,30 @@ class DatabaseSeeder extends Seeder
         $headsupervisor->web()->create([
             'web_id' => $arrive->id,
         ]);
+        $headsupervisor->web()->create([
+            'web_id' => $absences->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $schedule->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $cbc->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $cbcPreview->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $chimestry->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $chimestryPreview->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $order->id,
+        ]);
+        $headsupervisor->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
         $headsupervisor->api()->create([
             'api_id' => $apiusers->id,
         ]);
@@ -3328,10 +3732,10 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apishoweuser->id,
         ]);
         $headsupervisor->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apireschedule->id,
         ]);
         $headsupervisor->api()->create([
-            'api_id' => $apireschedule->id,
+            'api_id' => $apiacknowledgedreschedule->id,
         ]);
         $headsupervisor->api()->create([
             'api_id' => $apibasic->id,
@@ -3352,7 +3756,10 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apiabsen->id,
         ]);
         $headsupervisor->api()->create([
-            'api_id' => $apibasicdone->id,
+            'api_id' => $apipatchabsenacknowledged->id,
+        ]);
+        $headsupervisor->api()->create([
+            'api_id' => $apibasicacknowledged->id,
         ]);
         $headsupervisor->api()->create([
             'api_id' => $apipatchbasic->id,
@@ -3504,16 +3911,25 @@ class DatabaseSeeder extends Seeder
         $headsupervisor->api()->create([
             'api_id' => $apiaccesssales->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apipostconsents, $apiaccesseffective untuk $headsupervisor
-        $headsupervisor->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headsupervisor->api()->create([
-            'api_id' => $apipostconsents->id,
-        ]);
         $headsupervisor->api()->create([
             'api_id' => $apiaccesseffective->id,
         ]);
+        $headsupervisor->api()->create([
+            'api_id' => $apimonthschedule->id,
+        ]);
+        $headsupervisor->api()->create([
+            'api_id' => $apiaccesscbc->id,
+        ]);
+        $headsupervisor->api()->create([
+            'api_id' => $apiaccesschimestry->id,
+        ]);
+        $headsupervisor->api()->create([
+            'api_id' => $apipatchcbcacknowledged->id,
+        ]);
+        $headsupervisor->api()->create([
+            'api_id' => $apipatchchimestryacknowledged->id,
+        ]);
+
         $staffsupervisor = DivisionPosition::create([
             'name' => 'Staff of Supervisor',
             'slug' => 'staff-of-supervisor',
@@ -3530,18 +3946,11 @@ class DatabaseSeeder extends Seeder
             'web_id' => $userDetail->id,
         ]);
         $staffsupervisor->web()->create([
-            'web_id' => $schedule->id,
-        ]);
-        $staffsupervisor->web()->create([
             'web_id' => $reschedule->id,
-        ]);
-        $staffsupervisor->web()->create([
-            'web_id' => $basicDaily->id,
         ]);
         $staffsupervisor->web()->create([
             'web_id' => $basicDetail->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $staffsupervisor
         $staffsupervisor->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -3611,7 +4020,6 @@ class DatabaseSeeder extends Seeder
         $staffsupervisor->web()->create([
             'web_id' => $controlPreview->id,
         ]);
-        //FIX: tambah akses $openinggearpage, $openinggearpreviewpage, $closinggearpage, $closinggearpreviewpage, $apipostnotification, $apipatchnotification, $apideletenotification, $apiopeninggears, $apipatchopeninggearacknowledged, $apiclosinggears, $apipatchclosinggearacknowledged untuk $staffsupervisor
         $staffsupervisor->web()->create([
             'web_id' => $openinggearpage->id,
         ]);
@@ -3624,10 +4032,6 @@ class DatabaseSeeder extends Seeder
         $staffsupervisor->web()->create([
             'web_id' => $closinggearpreviewpage->id,
         ]);
-        //FIX: tambah akses $absences, $presences, $effective untuk $staffsupervisor
-        $staffsupervisor->web()->create([
-            'web_id' => $absences->id,
-        ]);
         $staffsupervisor->web()->create([
             'web_id' => $presences->id,
         ]);
@@ -3637,6 +4041,27 @@ class DatabaseSeeder extends Seeder
         $staffsupervisor->web()->create([
             'web_id' => $arrive->id,
         ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $absences->id,
+        ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $schedule->id,
+        ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $cbc->id,
+        ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $cbcPreview->id,
+        ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $chimestry->id,
+        ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $chimestryPreview->id,
+        ]);
+        $staffsupervisor->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
         $staffsupervisor->api()->create([
             'api_id' => $apiusers->id,
         ]);
@@ -3644,10 +4069,10 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apishoweuser->id,
         ]);
         $staffsupervisor->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apireschedule->id,
         ]);
         $staffsupervisor->api()->create([
-            'api_id' => $apireschedule->id,
+            'api_id' => $apiacknowledgedreschedule->id,
         ]);
         $staffsupervisor->api()->create([
             'api_id' => $apibasic->id,
@@ -3668,7 +4093,10 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apiabsen->id,
         ]);
         $staffsupervisor->api()->create([
-            'api_id' => $apibasicdone->id,
+            'api_id' => $apipatchabsenacknowledged->id,
+        ]);
+        $staffsupervisor->api()->create([
+            'api_id' => $apibasicacknowledged->id,
         ]);
         $staffsupervisor->api()->create([
             'api_id' => $apipatchbasic->id,
@@ -3676,8 +4104,6 @@ class DatabaseSeeder extends Seeder
         $staffsupervisor->api()->create([
             'api_id' => $apideletebasic->id,
         ]);
-        //FIX: akses $apipatchincident dihapus dari $staffsupervisor (supervisor hanya boleh melihat dan acknowledged)
-        //FIX: akses $apideleteincident dihapus dari $staffsupervisor (supervisor hanya boleh melihat dan acknowledged)
         $staffsupervisor->api()->create([
             'api_id' => $apideletebooking->id,
         ]);
@@ -3822,15 +4248,23 @@ class DatabaseSeeder extends Seeder
         $staffsupervisor->api()->create([
             'api_id' => $apimaintenanceacknowledge->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apipostconsents, $apiaccesseffective untuk $staffsupervisor
-        $staffsupervisor->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffsupervisor->api()->create([
-            'api_id' => $apipostconsents->id,
-        ]);
         $staffsupervisor->api()->create([
             'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffsupervisor->api()->create([
+            'api_id' => $apimonthschedule->id,
+        ]);
+        $staffsupervisor->api()->create([
+            'api_id' => $apiaccesscbc->id,
+        ]);
+        $staffsupervisor->api()->create([
+            'api_id' => $apiaccesschimestry->id,
+        ]);
+        $staffsupervisor->api()->create([
+            'api_id' => $apipatchcbcacknowledged->id,
+        ]);
+        $staffsupervisor->api()->create([
+            'api_id' => $apipatchchimestryacknowledged->id,
         ]);
 
         //KITCHEN
@@ -3857,6 +4291,9 @@ class DatabaseSeeder extends Seeder
             'division_id' => $kitchen->id
         ]);
         $headkitchen->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headkitchen->web()->create([
             'web_id' => $dashboard->id,
         ]);
         $headkitchen->web()->create([
@@ -3864,9 +4301,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headkitchen->web()->create([
             'web_id' => $userDetail->id,
-        ]);
-        $headkitchen->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headkitchen->web()->create([
             'web_id' => $reschedule->id,
@@ -3880,7 +4314,6 @@ class DatabaseSeeder extends Seeder
         $headkitchen->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $headkitchen
         $headkitchen->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -3912,6 +4345,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headkitchen->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headkitchen->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headkitchen->web()->create([
@@ -3920,7 +4356,6 @@ class DatabaseSeeder extends Seeder
         $headkitchen->web()->create([
             'web_id' => $controlPreview->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit, $apipostcontrolapprove, $apipostincidentapprove untuk $headkitchen
         $headkitchen->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -3928,16 +4363,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $headkitchen->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headkitchen->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headkitchen->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headkitchen->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headkitchen->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -3963,7 +4398,6 @@ class DatabaseSeeder extends Seeder
         $headkitchen->api()->create([
             'api_id' => $apibasiccreate->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $headkitchen
         $headkitchen->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
@@ -4051,16 +4485,16 @@ class DatabaseSeeder extends Seeder
         $headkitchen->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headkitchen
-        $headkitchen->api()->create([
-            'api_id' => $apiaccesspresences->id,
+        $headkitchen->web()->create([
+            'web_id' => $dailyTask->id,
         ]);
         $headkitchen->api()->create([
-            'api_id' => $apiaccessconsents->id,
+            'api_id' => $apidailytaskpersonal->id,
         ]);
         $headkitchen->api()->create([
-            'api_id' => $apipatchconsents->id,
+            'api_id' => $apibasicapprove->id,
         ]);
+
         $staffkitchen = DivisionPosition::create([
             'name' => 'Staff of Kitchen',
             'slug' => 'staff-of-kitchen',
@@ -4068,13 +4502,13 @@ class DatabaseSeeder extends Seeder
             'division_id' => $kitchen->id
         ]);
         $staffkitchen->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $staffkitchen->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffkitchen->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffkitchen->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffkitchen->web()->create([
             'web_id' => $reschedule->id,
@@ -4088,7 +4522,6 @@ class DatabaseSeeder extends Seeder
         $staffkitchen->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $staffkitchen
         $staffkitchen->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -4123,19 +4556,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffkitchen->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffkitchen->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffkitchen->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffkitchen->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffkitchen->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffkitchen->api()->create([
             'api_id' => $apiincidents->id,
@@ -4203,16 +4630,6 @@ class DatabaseSeeder extends Seeder
         $staffkitchen->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffkitchen
-        $staffkitchen->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffkitchen->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffkitchen->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         //RESERVATION
         $reservation = $level3->division()->create([
@@ -4233,10 +4650,18 @@ class DatabaseSeeder extends Seeder
         ]);
         $headreservation = DivisionPosition::create([
             'name' => 'Head of Reservation / Cashier',
-            //FIX: slug sebelumnya 'head-of-reservation-cashier-cashier' (kata cashier dobel)
             'slug' => 'head-of-reservation-cashier',
             'position_id' => $head->id,
             'division_id' => $reservation->id
+        ]);
+        $headreservation->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apibasicapprove->id,
         ]);
         $staffreservation = DivisionPosition::create([
             'name' => 'Staff of Reservation',
@@ -4251,6 +4676,9 @@ class DatabaseSeeder extends Seeder
             'division_id' => $reservation->id
         ]);
         $headreservation->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headreservation->web()->create([
             'web_id' => $dashboard->id
         ]);
         $headreservation->web()->create([
@@ -4258,9 +4686,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headreservation->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headreservation->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headreservation->web()->create([
             'web_id' => $reschedule->id,
@@ -4274,7 +4699,6 @@ class DatabaseSeeder extends Seeder
         $headreservation->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $headreservation
         $headreservation->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -4309,6 +4733,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headreservation->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headreservation->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headreservation->web()->create([
@@ -4318,12 +4745,8 @@ class DatabaseSeeder extends Seeder
             'web_id' => $controlPreview->id,
         ]);
         $headreservation->web()->create([
-            'web_id' => $controlPreview->id,
-        ]);
-        $headreservation->web()->create([
             'web_id' => $bookingdetail->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit, $apipostcontrolapprove, $apipostincidentapprove untuk $headreservation
         $headreservation->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -4331,13 +4754,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $headreservation->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $headreservation->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $headreservation->api()->create([
             'api_id' => $apischedulecreate->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apischeduleedit->id,
         ]);
         $headreservation->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -4366,7 +4789,6 @@ class DatabaseSeeder extends Seeder
         $headreservation->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $headreservation
         $headreservation->api()->create([
             'api_id' => $apipatchbooking->id,
         ]);
@@ -4394,7 +4816,6 @@ class DatabaseSeeder extends Seeder
         $headreservation->api()->create([
             'api_id' => $apipostorder->id,
         ]);
-        //FIX: duplikat $apipostorder dihapus dari $headreservation
         $headreservation->api()->create([
             'api_id' => $apiaccessnotification->id,
         ]);
@@ -4458,24 +4879,14 @@ class DatabaseSeeder extends Seeder
         $headreservation->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headreservation
-        $headreservation->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headreservation->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headreservation->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $staffreservation->web()->create([
+            'web_id' => $effective->id,
         ]);
         $staffreservation->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffreservation->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffreservation->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffreservation->web()->create([
             'web_id' => $reschedule->id,
@@ -4489,7 +4900,6 @@ class DatabaseSeeder extends Seeder
         $staffreservation->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $staffreservation
         $staffreservation->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -4523,7 +4933,6 @@ class DatabaseSeeder extends Seeder
         $staffreservation->web()->create([
             'web_id' => $bookingdetail->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit untuk $staffreservation
         $staffreservation->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -4531,19 +4940,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffreservation->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffreservation->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffreservation->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffreservation->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffreservation->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffreservation->api()->create([
             'api_id' => $apiincidents->id,
@@ -4563,7 +4966,6 @@ class DatabaseSeeder extends Seeder
         $staffreservation->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $staffreservation
         $staffreservation->api()->create([
             'api_id' => $apipatchbooking->id,
         ]);
@@ -4621,24 +5023,14 @@ class DatabaseSeeder extends Seeder
         $staffreservation->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffreservation
-        $staffreservation->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffreservation->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffreservation->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $staffcashier->web()->create([
+            'web_id' => $effective->id,
         ]);
         $staffcashier->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffcashier->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffcashier->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffcashier->web()->create([
             'web_id' => $reschedule->id,
@@ -4652,7 +5044,6 @@ class DatabaseSeeder extends Seeder
         $staffcashier->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $staffcashier
         $staffcashier->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -4683,7 +5074,6 @@ class DatabaseSeeder extends Seeder
         $staffcashier->web()->create([
             'web_id' => $bookingdetail->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit untuk $staffcashier
         $staffcashier->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -4691,19 +5081,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffcashier->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffcashier->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffcashier->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffcashier->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffcashier->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffcashier->api()->create([
             'api_id' => $apiincidents->id,
@@ -4723,7 +5107,6 @@ class DatabaseSeeder extends Seeder
         $staffcashier->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $staffcashier
         $staffcashier->api()->create([
             'api_id' => $apiabsencreate->id,
         ]);
@@ -4771,16 +5154,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $staffcashier->api()->create([
             'api_id' => $apiincidentdetail->id,
-        ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffcashier
-        $staffcashier->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffcashier->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffcashier->api()->create([
-            'api_id' => $apipatchconsents->id,
         ]);
 
         //GUEST EXPERIENCE & EDUCATION
@@ -4806,11 +5179,23 @@ class DatabaseSeeder extends Seeder
             'position_id' => $head->id,
             'division_id' => $ged->id
         ]);
+        $headged->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apibasicapprove->id,
+        ]);
         $staffged = DivisionPosition::create([
             'name' => 'Staff of Host',
             'slug' => 'staff-of-host',
             'position_id' => $staff->id,
             'division_id' => $ged->id
+        ]);
+        $headged->web()->create([
+            'web_id' => $effective->id,
         ]);
         $headged->web()->create([
             'web_id' => $dashboard->id
@@ -4820,9 +5205,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headged->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headged->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headged->web()->create([
             'web_id' => $reschedule->id,
@@ -4836,7 +5218,6 @@ class DatabaseSeeder extends Seeder
         $headged->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $headged
         $headged->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -4861,12 +5242,14 @@ class DatabaseSeeder extends Seeder
         $headged->web()->create([
             'web_id' => $controlcreate->id,
         ]);
-        //FIX: duplikat $incident dihapus dari $headged
         $headged->web()->create([
             'web_id' => $incidentCreate->id,
         ]);
         $headged->web()->create([
             'web_id' => $scheduledaily->id,
+        ]);
+        $headged->web()->create([
+            'web_id' => $scheduledailyedit->id,
         ]);
         $headged->web()->create([
             'web_id' => $userHistory->id,
@@ -4877,7 +5260,6 @@ class DatabaseSeeder extends Seeder
         $headged->web()->create([
             'web_id' => $controlPreview->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit, $apipostcontrolapprove, $apipostincidentapprove untuk $headged
         $headged->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -4885,16 +5267,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $headged->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headged->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headged->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headged->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headged->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -4923,7 +5305,6 @@ class DatabaseSeeder extends Seeder
         $headged->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $headged
         $headged->api()->create([
             'api_id' => $apiabsencreate->id,
         ]);
@@ -5014,26 +5395,15 @@ class DatabaseSeeder extends Seeder
         $headged->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headged
-        $headged->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headged->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headged->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
-
+        $staffged->web()->create([
+            'web_id' => $effective->id,
+        ]);
         $staffged->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffged->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffged->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffged->web()->create([
             'web_id' => $reschedule->id,
@@ -5047,7 +5417,6 @@ class DatabaseSeeder extends Seeder
         $staffged->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $staffged
         $staffged->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -5075,7 +5444,6 @@ class DatabaseSeeder extends Seeder
         $staffged->web()->create([
             'web_id' => $controlPreview->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit untuk $staffged
         $staffged->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -5083,19 +5451,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffged->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffged->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffged->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffged->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffged->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffged->api()->create([
             'api_id' => $apiincidents->id,
@@ -5115,7 +5477,6 @@ class DatabaseSeeder extends Seeder
         $staffged->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $staffged
         $staffged->api()->create([
             'api_id' => $apiabsencreate->id,
         ]);
@@ -5170,16 +5531,6 @@ class DatabaseSeeder extends Seeder
         $staffged->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffged
-        $staffged->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffged->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffged->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         //MULTIMEDIA
         $mm = $level3->division()->create([
@@ -5204,6 +5555,15 @@ class DatabaseSeeder extends Seeder
             'position_id' => $head->id,
             'division_id' => $mm->id
         ]);
+        $headmultimedia->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apibasicapprove->id,
+        ]);
         $headretail = DivisionPosition::create([
             'name' => 'Staff of Retail',
             'slug' => 'staff-of-retail',
@@ -5223,6 +5583,9 @@ class DatabaseSeeder extends Seeder
             'division_id' => $mm->id
         ]);
         $headmultimedia->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headmultimedia->web()->create([
             'web_id' => $dashboard->id
         ]);
         $headmultimedia->web()->create([
@@ -5230,9 +5593,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headmultimedia->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headmultimedia->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headmultimedia->web()->create([
             'web_id' => $reschedule->id,
@@ -5275,6 +5635,9 @@ class DatabaseSeeder extends Seeder
         ]);
         $headmultimedia->web()->create([
             'web_id' => $scheduledaily->id,
+        ]);
+        $headmultimedia->web()->create([
+            'web_id' => $scheduledailyedit->id,
         ]);
         $headmultimedia->web()->create([
             'web_id' => $userHistory->id,
@@ -5322,16 +5685,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $bookingassignmm->id,
         ]);
         $headmultimedia->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headmultimedia->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headmultimedia->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headmultimedia->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headmultimedia->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -5492,24 +5855,14 @@ class DatabaseSeeder extends Seeder
         $headmultimedia->api()->create([
             'api_id' => $apipostbookingorderassignmm->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headmultimedia
-        $headmultimedia->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headmultimedia->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headmultimedia->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $headretail->web()->create([
+            'web_id' => $effective->id,
         ]);
         $headretail->web()->create([
             'web_id' => $dashboard->id
         ]);
         $headretail->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $headretail->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headretail->web()->create([
             'web_id' => $reschedule->id,
@@ -5586,19 +5939,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $sales->id,
         ]);
         $headretail->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $headretail->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $headretail->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $headretail->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $headretail->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $headretail->api()->create([
             'api_id' => $apiincidents->id,
@@ -5709,24 +6056,14 @@ class DatabaseSeeder extends Seeder
         $headretail->api()->create([
             'api_id' => $apibookingordertasksmultimediadone->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headretail
-        $headretail->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headretail->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headretail->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $staffmultimedia->web()->create([
+            'web_id' => $effective->id,
         ]);
         $staffmultimedia->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffmultimedia->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffmultimedia->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffmultimedia->web()->create([
             'web_id' => $reschedule->id,
@@ -5803,19 +6140,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $sales->id,
         ]);
         $staffmultimedia->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffmultimedia->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffmultimedia->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffmultimedia->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffmultimedia->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffmultimedia->api()->create([
             'api_id' => $apiincidents->id,
@@ -5926,24 +6257,14 @@ class DatabaseSeeder extends Seeder
         $staffmultimedia->api()->create([
             'api_id' => $apibookingordertasksmultimediadone->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffmultimedia
-        $staffmultimedia->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffmultimedia->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffmultimedia->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $photographer->web()->create([
+            'web_id' => $effective->id,
         ]);
         $photographer->web()->create([
             'web_id' => $dashboard->id
         ]);
         $photographer->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $photographer->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $photographer->web()->create([
             'web_id' => $reschedule->id,
@@ -6020,19 +6341,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $closinggearpreviewpage->id,
         ]);
         $photographer->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $photographer->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $photographer->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $photographer->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $photographer->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $photographer->api()->create([
             'api_id' => $apiincidents->id,
@@ -6135,12 +6450,6 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apiaccesssales->id,
         ]);
         $photographer->api()->create([
-            'api_id' => $apipostsales->id,
-        ]);
-        $photographer->api()->create([
-            'api_id' => $apipatchsales->id,
-        ]);
-        $photographer->api()->create([
             'api_id' => $apideletesales->id,
         ]);
         $photographer->api()->create([
@@ -6148,16 +6457,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $photographer->api()->create([
             'api_id' => $apibookingordertasksmultimediadone->id,
-        ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $photographer
-        $photographer->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $photographer->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $photographer->api()->create([
-            'api_id' => $apipatchconsents->id,
         ]);
 
         //MARKETING
@@ -6183,6 +6482,15 @@ class DatabaseSeeder extends Seeder
             'position_id' => $head->id,
             'division_id' => $marketing->id
         ]);
+        $headmarketing->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apibasicapprove->id,
+        ]);
         $staffmarketing = DivisionPosition::create([
             'name' => 'Staff of Marketing',
             'slug' => 'staff-of-marketing',
@@ -6190,13 +6498,13 @@ class DatabaseSeeder extends Seeder
             'division_id' => $marketing->id
         ]);
         $headmarketing->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headmarketing->web()->create([
             'web_id' => $dashboard->id
         ]);
         $headmarketing->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $headmarketing->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headmarketing->web()->create([
             'web_id' => $reschedule->id,
@@ -6245,6 +6553,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headmarketing->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headmarketing->web()->create([
             'web_id' => $incidentPreview->id,
         ]);
         $headmarketing->web()->create([
@@ -6260,16 +6571,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $notification->id,
         ]);
         $headmarketing->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headmarketing->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headmarketing->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headmarketing->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headmarketing->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -6382,25 +6693,15 @@ class DatabaseSeeder extends Seeder
         $headmarketing->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headmarketing
-        $headmarketing->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headmarketing->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headmarketing->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
+        $staffmarketing->web()->create([
+            'web_id' => $effective->id,
+        ]);
         $staffmarketing->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffmarketing->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffmarketing->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffmarketing->web()->create([
             'web_id' => $reschedule->id,
@@ -6448,19 +6749,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffmarketing->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffmarketing->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffmarketing->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffmarketing->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffmarketing->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffmarketing->api()->create([
             'api_id' => $apiincidents->id,
@@ -6528,16 +6823,6 @@ class DatabaseSeeder extends Seeder
         $staffmarketing->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffmarketing
-        $staffmarketing->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffmarketing->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffmarketing->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         //AWF
         $awf = $level3->division()->create([
@@ -6561,6 +6846,15 @@ class DatabaseSeeder extends Seeder
             'slug' => 'head-of-awf',
             'position_id' => $head->id,
             'division_id' => $awf->id
+        ]);
+        $headawf->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apibasicapprove->id,
         ]);
         $veterinary = DivisionPosition::create([
             'name' => 'Veterinary',
@@ -6593,11 +6887,17 @@ class DatabaseSeeder extends Seeder
             'position_id' => $staff->id,
             'division_id' => $awf->id
         ]);
+        $assistanawf->api()->create([
+            'api_id' => $apibasicdone->id,
+        ]);
         $apprentice = DivisionPosition::create([
             'name' => 'Apprentice',
             'slug' => 'apprentice',
             'position_id' => $staff->id,
             'division_id' => $awf->id
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apibasicdone->id,
         ]);
         $peralihan = DivisionPosition::create([
             'name' => 'Peralihan',
@@ -6605,11 +6905,17 @@ class DatabaseSeeder extends Seeder
             'position_id' => $staff->id,
             'division_id' => $awf->id
         ]);
+        $peralihan->api()->create([
+            'api_id' => $apibasicdone->id,
+        ]);
         $sustainable = DivisionPosition::create([
             'name' => 'Sustainable Development',
             'slug' => 'sustainable-development',
-            'position_id' => $head->id,
+            'position_id' => $staff->id,
             'division_id' => $awf->id
+        ]);
+        $headawf->web()->create([
+            'web_id' => $effective->id,
         ]);
         $headawf->web()->create([
             'web_id' => $dashboard->id
@@ -6619,9 +6925,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headawf->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headawf->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headawf->web()->create([
             'web_id' => $reschedule->id,
@@ -6676,6 +6979,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headawf->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headawf->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headawf->web()->create([
@@ -6694,16 +7000,28 @@ class DatabaseSeeder extends Seeder
             'web_id' => $bookingassignawf->id,
         ]);
         $headawf->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
+        ]);
+        $headawf->web()->create([
+            'web_id' => $cbc->id,
+        ]);
+        $headawf->web()->create([
+            'web_id' => $cbcPreview->id,
+        ]);
+        $headawf->web()->create([
+            'web_id' => $chimestry->id,
+        ]);
+        $headawf->web()->create([
+            'web_id' => $chimestryPreview->id,
         ]);
         $headawf->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headawf->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headawf->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headawf->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -6852,24 +7170,26 @@ class DatabaseSeeder extends Seeder
         $headawf->api()->create([
             'api_id' => $apibookings->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headawf
         $headawf->api()->create([
-            'api_id' => $apiaccesspresences->id,
+            'api_id' => $apiaccesscbc->id,
         ]);
         $headawf->api()->create([
-            'api_id' => $apiaccessconsents->id,
+            'api_id' => $apiaccesschimestry->id,
         ]);
         $headawf->api()->create([
-            'api_id' => $apipatchconsents->id,
+            'api_id' => $apipostcbcapproval->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apipostchimestryapproval->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $effective->id,
         ]);
         $veterinary->web()->create([
             'web_id' => $dashboard->id
         ]);
         $veterinary->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $veterinary->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $veterinary->web()->create([
             'web_id' => $reschedule->id,
@@ -6933,19 +7253,37 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $veterinary->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
-        $veterinary->api()->create([
-            'api_id' => $apimonthschedule->id,
+        $veterinary->web()->create([
+            'web_id' => $cbc->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $cbcPreview->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $cbcCreate->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $cbcEdit->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $chimestry->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $chimestryPreview->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $chimestryCreate->id,
+        ]);
+        $veterinary->web()->create([
+            'web_id' => $chimestryEdit->id,
         ]);
         $veterinary->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $veterinary->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $veterinary->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $veterinary->api()->create([
             'api_id' => $apiincidents->id,
@@ -7065,24 +7403,38 @@ class DatabaseSeeder extends Seeder
         $veterinary->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $veterinary
         $veterinary->api()->create([
-            'api_id' => $apiaccesspresences->id,
+            'api_id' => $apiaccesscbc->id,
         ]);
         $veterinary->api()->create([
-            'api_id' => $apiaccessconsents->id,
+            'api_id' => $apiaccesschimestry->id,
         ]);
         $veterinary->api()->create([
-            'api_id' => $apipatchconsents->id,
+            'api_id' => $apipostcbc->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apipatchcbc->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apideletecbc->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apipostchimestry->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apipatchchimestry->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apideletechimestry->id,
+        ]);
+        $habitat->web()->create([
+            'web_id' => $effective->id,
         ]);
         $habitat->web()->create([
             'web_id' => $dashboard->id
         ]);
         $habitat->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $habitat->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $habitat->web()->create([
             'web_id' => $reschedule->id,
@@ -7141,19 +7493,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $habitat->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $habitat->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $habitat->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $habitat->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $habitat->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $habitat->api()->create([
             'api_id' => $apiincidents->id,
@@ -7259,24 +7605,14 @@ class DatabaseSeeder extends Seeder
         $habitat->api()->create([
             'api_id' => $apideletesales->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $habitat
-        $habitat->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $habitat->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $habitat->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $fishroom->web()->create([
+            'web_id' => $effective->id,
         ]);
         $fishroom->web()->create([
             'web_id' => $dashboard->id
         ]);
         $fishroom->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $fishroom->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $fishroom->web()->create([
             'web_id' => $reschedule->id,
@@ -7341,19 +7677,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $fishroom->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $fishroom->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $fishroom->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $fishroom->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $fishroom->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $fishroom->api()->create([
             'api_id' => $apiincidents->id,
@@ -7482,24 +7812,14 @@ class DatabaseSeeder extends Seeder
         $fishroom->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $fishroom
-        $fishroom->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $fishroom->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $fishroom->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $staffawf->web()->create([
+            'web_id' => $effective->id,
         ]);
         $staffawf->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffawf->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffawf->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffawf->web()->create([
             'web_id' => $reschedule->id,
@@ -7555,19 +7875,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffawf->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffawf->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffawf->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffawf->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffawf->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffawf->api()->create([
             'api_id' => $apiincidents->id,
@@ -7652,12 +7966,6 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apiaccesssales->id,
         ]);
         $staffawf->api()->create([
-            'api_id' => $apipostsales->id,
-        ]);
-        $staffawf->api()->create([
-            'api_id' => $apipatchsales->id,
-        ]);
-        $staffawf->api()->create([
             'api_id' => $apideletesales->id,
         ]);
         $staffawf->api()->create([
@@ -7669,24 +7977,14 @@ class DatabaseSeeder extends Seeder
         $staffawf->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffawf
-        $staffawf->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffawf->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffawf->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $sustainable->web()->create([
+            'web_id' => $effective->id,
         ]);
         $sustainable->web()->create([
             'web_id' => $dashboard->id
         ]);
         $sustainable->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $sustainable->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $sustainable->web()->create([
             'web_id' => $reschedule->id,
@@ -7751,19 +8049,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $sustainable->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $sustainable->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $sustainable->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $sustainable->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $sustainable->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $sustainable->api()->create([
             'api_id' => $apiincidents->id,
@@ -7889,17 +8181,10 @@ class DatabaseSeeder extends Seeder
         $sustainable->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $sustainable
-        $sustainable->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $sustainable->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $sustainable->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
         //FIX: tambah akses $control, $controlcreate, $controlEdit, $controlPreview, $incident, $incidentCreate, $incidentEdit, $incidentPreview, $apiaccesscontrol, $apiaccesscontrolbasic, $apipostcontrol, $apipatchcontrol, $apideletecontrol, $apiaccesscontroldetail, $apiincidents, $apipostincident, $apipatchincident, $apideleteincident, $apiincidentdetail untuk $assistanawf
+        $assistanawf->web()->create([
+            'web_id' => $effective->id,
+        ]);
         $assistanawf->web()->create([
             'web_id' => $control->id,
         ]);
@@ -7928,7 +8213,7 @@ class DatabaseSeeder extends Seeder
             'web_id' => $sales->id,
         ]);
         $assistanawf->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         //FIX: pasang API Read & Unread Notifications ke $assistanawf (sebelumnya belum punya izin API sama sekali)
         $assistanawf->api()->create([
@@ -7988,17 +8273,10 @@ class DatabaseSeeder extends Seeder
         $assistanawf->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $assistanawf
-        $assistanawf->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $assistanawf->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $assistanawf->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
         //FIX: tambah akses $control, $controlcreate, $controlEdit, $controlPreview, $incident, $incidentCreate, $incidentEdit, $incidentPreview, $apiaccesscontrol, $apiaccesscontrolbasic, $apipostcontrol, $apipatchcontrol, $apideletecontrol, $apiaccesscontroldetail, $apiincidents, $apipostincident, $apipatchincident, $apideleteincident, $apiincidentdetail untuk $apprentice
+        $apprentice->web()->create([
+            'web_id' => $effective->id,
+        ]);
         $apprentice->web()->create([
             'web_id' => $control->id,
         ]);
@@ -8027,7 +8305,7 @@ class DatabaseSeeder extends Seeder
             'web_id' => $sales->id,
         ]);
         $apprentice->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         //FIX: pasang API Read & Unread Notifications ke $apprentice (sebelumnya belum punya izin API sama sekali)
         $apprentice->api()->create([
@@ -8087,17 +8365,10 @@ class DatabaseSeeder extends Seeder
         $apprentice->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $apprentice
-        $apprentice->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $apprentice->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $apprentice->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
         //FIX: tambah akses $control, $controlcreate, $controlEdit, $controlPreview, $incident, $incidentCreate, $incidentEdit, $incidentPreview, $apiaccesscontrol, $apiaccesscontrolbasic, $apipostcontrol, $apipatchcontrol, $apideletecontrol, $apiaccesscontroldetail, $apiincidents, $apipostincident, $apipatchincident, $apideleteincident, $apiincidentdetail untuk $peralihan
+        $peralihan->web()->create([
+            'web_id' => $effective->id,
+        ]);
         $peralihan->web()->create([
             'web_id' => $control->id,
         ]);
@@ -8126,7 +8397,7 @@ class DatabaseSeeder extends Seeder
             'web_id' => $sales->id,
         ]);
         $peralihan->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         //FIX: pasang API Read & Unread Notifications ke $peralihan (sebelumnya belum punya izin API sama sekali)
         $peralihan->api()->create([
@@ -8186,16 +8457,6 @@ class DatabaseSeeder extends Seeder
         $peralihan->api()->create([
             'api_id' => $apipostbookingorderAssignbyAWFtask->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $peralihan
-        $peralihan->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $peralihan->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $peralihan->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         //SECURITY
         $security = $level3->division()->create([
@@ -8220,11 +8481,23 @@ class DatabaseSeeder extends Seeder
             'position_id' => $head->id,
             'division_id' => $security->id
         ]);
+        $headsecurity->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apibasicapprove->id,
+        ]);
         $staffsecurity = DivisionPosition::create([
             'name' => 'Staff of Security',
             'slug' => 'staff-of-security',
             'position_id' => $staff->id,
             'division_id' => $security->id
+        ]);
+        $headsecurity->web()->create([
+            'web_id' => $effective->id,
         ]);
         $headsecurity->web()->create([
             'web_id' => $dashboard->id
@@ -8234,9 +8507,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headsecurity->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headsecurity->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headsecurity->web()->create([
             'web_id' => $reschedule->id,
@@ -8254,12 +8524,14 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headsecurity->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headsecurity->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headsecurity->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $headsecurity
         $headsecurity->web()->create([
             'web_id' => $patrolDailyCreate->id,
         ]);
@@ -8304,16 +8576,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $headsecurity->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headsecurity->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headsecurity->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headsecurity->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headsecurity->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -8448,24 +8720,14 @@ class DatabaseSeeder extends Seeder
         $headsecurity->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headsecurity
-        $headsecurity->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headsecurity->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headsecurity->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $staffsecurity->web()->create([
+            'web_id' => $effective->id,
         ]);
         $staffsecurity->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffsecurity->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffsecurity->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffsecurity->web()->create([
             'web_id' => $reschedule->id,
@@ -8521,19 +8783,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffsecurity->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffsecurity->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffsecurity->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffsecurity->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffsecurity->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffsecurity->api()->create([
             'api_id' => $apiincidents->id,
@@ -8623,16 +8879,6 @@ class DatabaseSeeder extends Seeder
         $staffsecurity->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffsecurity
-        $staffsecurity->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffsecurity->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffsecurity->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         //FACILITY CARE
         $facility = $level3->division()->create([
@@ -8657,11 +8903,23 @@ class DatabaseSeeder extends Seeder
             'position_id' => $head->id,
             'division_id' => $facility->id
         ]);
+        $headfacility->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apibasicapprove->id,
+        ]);
         $stafffacility = DivisionPosition::create([
             'name' => 'Staff of Facility',
             'slug' => 'staff-of-facility',
             'position_id' => $staff->id,
             'division_id' => $facility->id
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apibasicdone->id,
         ]);
         $cleaningservice = DivisionPosition::create([
             'name' => 'Cleaning Service',
@@ -8676,6 +8934,9 @@ class DatabaseSeeder extends Seeder
             'division_id' => $facility->id
         ]);
         $headfacility->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headfacility->web()->create([
             'web_id' => $dashboard->id
         ]);
         $headfacility->web()->create([
@@ -8683,9 +8944,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headfacility->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headfacility->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headfacility->web()->create([
             'web_id' => $reschedule->id,
@@ -8731,6 +8989,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headfacility->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headfacility->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headfacility->web()->create([
@@ -8750,16 +9011,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $headfacility->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headfacility->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headfacility->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headfacility->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headfacility->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -8885,24 +9146,14 @@ class DatabaseSeeder extends Seeder
         $headfacility->api()->create([
             'api_id' => $apimaintenancedone->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headfacility
-        $headfacility->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headfacility->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headfacility->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $cleaningservice->web()->create([
+            'web_id' => $effective->id,
         ]);
         $cleaningservice->web()->create([
             'web_id' => $dashboard->id
         ]);
         $cleaningservice->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $cleaningservice->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $cleaningservice->web()->create([
             'web_id' => $reschedule->id,
@@ -8916,16 +9167,12 @@ class DatabaseSeeder extends Seeder
         $cleaningservice->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $cleaningservice
         $cleaningservice->web()->create([
             'web_id' => $incident->id,
         ]);
         $cleaningservice->web()->create([
             'web_id' => $incidentCreate->id,
         ]);
-        //FIX: akses $patrolDaily dihapus dari $cleaningservice (patrol hanya milik security)
-        //FIX: akses $patrolDaily dihapus dari $cleaningservice (patrol hanya milik security)
-        //FIX: akses $patrolDailyCreate dihapus dari $cleaningservice (patrol hanya milik security)
         $cleaningservice->web()->create([
             'web_id' => $userConteact->id,
         ]);
@@ -8947,7 +9194,6 @@ class DatabaseSeeder extends Seeder
         $cleaningservice->web()->create([
             'web_id' => $controlPreview->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit untuk $cleaningservice
         $cleaningservice->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -8958,19 +9204,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $maintenances->id,
         ]);
         $cleaningservice->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $cleaningservice->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $cleaningservice->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $cleaningservice->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $cleaningservice->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $cleaningservice->api()->create([
             'api_id' => $apiincidents->id,
@@ -8990,7 +9230,6 @@ class DatabaseSeeder extends Seeder
         $cleaningservice->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $cleaningservice
         $cleaningservice->api()->create([
             'api_id' => $apiabsencreate->id,
         ]);
@@ -9049,24 +9288,14 @@ class DatabaseSeeder extends Seeder
         $cleaningservice->api()->create([
             'api_id' => $apimaintenancedone->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $cleaningservice
-        $cleaningservice->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $cleaningservice->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $cleaningservice->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $engineering->web()->create([
+            'web_id' => $effective->id,
         ]);
         $engineering->web()->create([
             'web_id' => $dashboard->id
         ]);
         $engineering->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $engineering->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $engineering->web()->create([
             'web_id' => $reschedule->id,
@@ -9087,9 +9316,6 @@ class DatabaseSeeder extends Seeder
         $engineering->web()->create([
             'web_id' => $incidentCreate->id,
         ]);
-        //FIX: akses $patrolDaily dihapus dari $engineering (patrol hanya milik security)
-        //FIX: akses $patrolDaily dihapus dari $engineering (patrol hanya milik security)
-        //FIX: akses $patrolDailyCreate dihapus dari $engineering (patrol hanya milik security)
         $engineering->web()->create([
             'web_id' => $userConteact->id,
         ]);
@@ -9122,7 +9348,7 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $engineering->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $engineering->api()->create([
             'api_id' => $apimaintenances->id,
@@ -9137,16 +9363,10 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apimaintenancedone->id,
         ]);
         $engineering->api()->create([
-            'api_id' => $apimonthschedule->id,
-        ]);
-        $engineering->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $engineering->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $engineering->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $engineering->api()->create([
             'api_id' => $apiincidents->id,
@@ -9213,17 +9433,10 @@ class DatabaseSeeder extends Seeder
         $engineering->api()->create([
             'api_id' => $apiaccessunnotification->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $engineering
-        $engineering->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $engineering->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $engineering->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
         //FIX: tambah akses $control, $controlcreate, $controlEdit, $controlPreview, $incident, $incidentCreate, $incidentEdit, $incidentPreview, $apiaccesscontrol, $apiaccesscontrolbasic, $apipostcontrol, $apipatchcontrol, $apideletecontrol, $apiaccesscontroldetail, $apiincidents, $apipostincident, $apipatchincident, $apideleteincident, $apiincidentdetail untuk $stafffacility
+        $stafffacility->web()->create([
+            'web_id' => $effective->id,
+        ]);
         $stafffacility->web()->create([
             'web_id' => $control->id,
         ]);
@@ -9252,7 +9465,7 @@ class DatabaseSeeder extends Seeder
             'web_id' => $maintenances->id,
         ]);
         $stafffacility->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         //FIX: pasang API Read & Unread Notifications ke $stafffacility (sebelumnya belum punya izin API sama sekali)
         $stafffacility->api()->create([
@@ -9306,16 +9519,6 @@ class DatabaseSeeder extends Seeder
         $stafffacility->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $stafffacility
-        $stafffacility->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $stafffacility->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $stafffacility->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         //OFFICE
         $office = $level3->division()->create([
@@ -9340,28 +9543,37 @@ class DatabaseSeeder extends Seeder
             'position_id' => $head->id,
             'division_id' => $office->id
         ]);
+        $headoffice->web()->create([
+            'web_id' => $dailyTask->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apibasicapprove->id,
+        ]);
         $hrd = DivisionPosition::create([
             'name' => 'Admin HRD',
             'slug' => 'admin-hrd',
-            'position_id' => $head->id,
+            'position_id' => $staff->id,
             'division_id' => $office->id
         ]);
         $inventory = DivisionPosition::create([
             'name' => 'Admin Inventory',
             'slug' => 'admin-inventory',
-            'position_id' => $head->id,
+            'position_id' => $staff->id,
             'division_id' => $office->id
         ]);
         $accounting = DivisionPosition::create([
             'name' => 'Accounting',
             'slug' => 'accounting',
-            'position_id' => $head->id,
+            'position_id' => $staff->id,
             'division_id' => $office->id
         ]);
         $receivable = DivisionPosition::create([
             'name' => 'receivable',
             'slug' => 'receivable',
-            'position_id' => $head->id,
+            'position_id' => $staff->id,
             'division_id' => $office->id
         ]);
         $staffoffice = DivisionPosition::create([
@@ -9371,6 +9583,9 @@ class DatabaseSeeder extends Seeder
             'division_id' => $office->id
         ]);
         $headoffice->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headoffice->web()->create([
             'web_id' => $dashboard->id
         ]);
         $headoffice->web()->create([
@@ -9378,9 +9593,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headoffice->web()->create([
             'web_id' => $userDetail->id
-        ]);
-        $headoffice->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headoffice->web()->create([
             'web_id' => $reschedule->id,
@@ -9429,6 +9641,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headoffice->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headoffice->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headoffice->web()->create([
@@ -9444,24 +9659,21 @@ class DatabaseSeeder extends Seeder
         $headoffice->web()->create([
             'web_id' => $incidentEdit->id,
         ]);
-        //FIX: tambah akses $absences, $presences, $consensts untuk $headoffice
-        $headoffice->web()->create([
-            'web_id' => $absences->id,
-        ]);
+        //FIX: tambah akses $absences dan $presences untuk $headoffice
         $headoffice->web()->create([
             'web_id' => $presences->id,
         ]);
         $headoffice->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headoffice->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headoffice->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headoffice->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headoffice->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -9575,24 +9787,11 @@ class DatabaseSeeder extends Seeder
         $headoffice->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headoffice
-        $headoffice->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $headoffice->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $headoffice->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
         $hrd->web()->create([
             'web_id' => $dashboard->id
         ]);
         $hrd->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $hrd->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $hrd->web()->create([
             'web_id' => $reschedule->id,
@@ -9647,21 +9846,18 @@ class DatabaseSeeder extends Seeder
         $hrd->web()->create([
             'web_id' => $incidentEdit->id,
         ]);
-        //FIX: tambah akses $absences, $presences, $consensts, $effective untuk $hrd
-        $hrd->web()->create([
-            'web_id' => $absences->id,
-        ]);
+        //FIX: tambah akses $absences, $presences, dan $effective untuk $hrd
         $hrd->web()->create([
             'web_id' => $presences->id,
         ]);
         $hrd->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $hrd->web()->create([
             'web_id' => $effective->id,
         ]);
-        $hrd->api()->create([
-            'api_id' => $apimonthschedule->id,
+        $hrd->web()->create([
+            'web_id' => $absences->id,
+        ]);
+        $hrd->web()->create([
+            'web_id' => $schedule->id,
         ]);
         $hrd->api()->create([
             'api_id' => $apimonthgenerate->id,
@@ -9674,9 +9870,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $hrd->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $hrd->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $hrd->api()->create([
             'api_id' => $apiincidents->id,
@@ -9696,10 +9889,6 @@ class DatabaseSeeder extends Seeder
         $hrd->api()->create([
             'api_id' => $apibasicdone->id,
         ]);
-        //FIX: duplikat $apipostincident dihapus dari $hrd
-        $hrd->api()->create([
-            'api_id' => $apimonthscheduledownload->id,
-        ]);
         $hrd->api()->create([
             'api_id' => $apiabsencreate->id,
         ]);
@@ -9708,12 +9897,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $hrd->api()->create([
             'api_id' => $apiabsen->id,
-        ]);
-        $hrd->api()->create([
-            'api_id' => $apipatchabsen->id,
-        ]);
-        $hrd->api()->create([
-            'api_id' => $apideleteabsen->id,
         ]);
         $hrd->api()->create([
             'api_id' => $apicontract->id,
@@ -9728,7 +9911,55 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apideletecontractuser->id,
         ]);
         $hrd->api()->create([
-            'api_id' => $apiuserdownloadpdf->id,
+            'api_id' => $apiuserdownloadpdfrequest->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apiuserdownloadxlsxrequest->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apiuseralldownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apischeduledownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apischeduledownloadpdf->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apirescheduledownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apirescheduledownloadpdf->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apiabsencedownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apiabsencedownloadpdf->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apipresencedownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apipresencedownloadpdf->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apieffectivescheduledownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apieffectivescheduledownloadpdf->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apipresenceupload->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apitempletepresencedownloadxlsx->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apiacessreadyfile->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apidownloadfile->id,
         ]);
         $hrd->api()->create([
             'api_id' => $apiuseralldownloadpdf->id,
@@ -9790,7 +10021,6 @@ class DatabaseSeeder extends Seeder
         $hrd->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apipostpresences, $apiaccessconsents, $apipatchconsents, $apiaccesseffective, $apieffectivedownload untuk $hrd
         $hrd->api()->create([
             'api_id' => $apiaccesspresences->id,
         ]);
@@ -9798,25 +10028,16 @@ class DatabaseSeeder extends Seeder
             'api_id' => $apipostpresences->id,
         ]);
         $hrd->api()->create([
-            'api_id' => $apiaccessconsents->id,
+            'api_id' => $apideletepresences->id,
         ]);
-        $hrd->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
-        $hrd->api()->create([
-            'api_id' => $apiaccesseffective->id,
-        ]);
-        $hrd->api()->create([
-            'api_id' => $apieffectivedownload->id,
+        $inventory->web()->create([
+            'web_id' => $effective->id,
         ]);
         $inventory->web()->create([
             'web_id' => $dashboard->id
         ]);
         $inventory->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $inventory->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $inventory->web()->create([
             'web_id' => $reschedule->id,
@@ -9827,12 +10048,9 @@ class DatabaseSeeder extends Seeder
         $inventory->web()->create([
             'web_id' => $basicDetail->id,
         ]);
-        //FIX: duplikat $schedule dihapus dari $inventory
-        //FIX: duplikat $reschedule dihapus dari $inventory
         $inventory->web()->create([
             'web_id' => $rescheduleCreate->id,
         ]);
-        //FIX: duplikat $reschedule dihapus dari $inventory
         $inventory->web()->create([
             'web_id' => $incident->id,
         ]);
@@ -9863,7 +10081,6 @@ class DatabaseSeeder extends Seeder
         $inventory->web()->create([
             'web_id' => $controlPreview->id,
         ]);
-        //FIX: tambah akses $controlEdit, $incidentEdit untuk $inventory
         $inventory->web()->create([
             'web_id' => $controlEdit->id,
         ]);
@@ -9871,22 +10088,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $inventory->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $inventory->web()->create([
             'web_id' => $arrive->id,
         ]);
-        $inventory->api()->create([
-            'api_id' => $apimonthschedule->id,
+        $inventory->web()->create([
+            'web_id' => $absences->id,
         ]);
         $inventory->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $inventory->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $inventory->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $inventory->api()->create([
             'api_id' => $apiincidents->id,
@@ -9979,24 +10190,14 @@ class DatabaseSeeder extends Seeder
         $inventory->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $inventory
-        $inventory->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $inventory->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $inventory->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $accounting->web()->create([
+            'web_id' => $effective->id,
         ]);
         $accounting->web()->create([
             'web_id' => $dashboard->id
         ]);
         $accounting->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $accounting->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $accounting->web()->create([
             'web_id' => $reschedule->id,
@@ -10051,19 +10252,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $accounting->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $accounting->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $accounting->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $accounting->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $accounting->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $accounting->api()->create([
             'api_id' => $apiincidents->id,
@@ -10141,24 +10336,14 @@ class DatabaseSeeder extends Seeder
         $accounting->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $accounting
-        $accounting->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $accounting->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $accounting->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $receivable->web()->create([
+            'web_id' => $effective->id,
         ]);
         $receivable->web()->create([
             'web_id' => $dashboard->id
         ]);
         $receivable->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $receivable->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $receivable->web()->create([
             'web_id' => $reschedule->id,
@@ -10211,19 +10396,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $receivable->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $receivable->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $receivable->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $receivable->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $receivable->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $receivable->api()->create([
             'api_id' => $apiincidents->id,
@@ -10301,24 +10480,14 @@ class DatabaseSeeder extends Seeder
         $receivable->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $receivable
-        $receivable->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $receivable->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $receivable->api()->create([
-            'api_id' => $apipatchconsents->id,
+        $staffoffice->web()->create([
+            'web_id' => $effective->id,
         ]);
         $staffoffice->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffoffice->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffoffice->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffoffice->web()->create([
             'web_id' => $reschedule->id,
@@ -10370,19 +10539,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffoffice->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffoffice->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffoffice->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffoffice->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffoffice->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffoffice->api()->create([
             'api_id' => $apiincidents->id,
@@ -10451,16 +10614,6 @@ class DatabaseSeeder extends Seeder
         $staffoffice->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffoffice
-        $staffoffice->api()->create([
-            'api_id' => $apiaccesspresences->id,
-        ]);
-        $staffoffice->api()->create([
-            'api_id' => $apiaccessconsents->id,
-        ]);
-        $staffoffice->api()->create([
-            'api_id' => $apipatchconsents->id,
-        ]);
 
         $waiter = $level3->division()->create([
             'name' => 'Waiter',
@@ -10485,6 +10638,9 @@ class DatabaseSeeder extends Seeder
             'division_id' => $waiter->id
         ]);
         $headwaiter->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $headwaiter->web()->create([
             'web_id' => $dashboard->id,
         ]);
         $headwaiter->web()->create([
@@ -10492,9 +10648,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headwaiter->web()->create([
             'web_id' => $userDetail->id,
-        ]);
-        $headwaiter->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $headwaiter->web()->create([
             'web_id' => $reschedule->id,
@@ -10539,6 +10692,9 @@ class DatabaseSeeder extends Seeder
             'web_id' => $scheduledaily->id,
         ]);
         $headwaiter->web()->create([
+            'web_id' => $scheduledailyedit->id,
+        ]);
+        $headwaiter->web()->create([
             'web_id' => $userHistory->id,
         ]);
         $headwaiter->web()->create([
@@ -10554,16 +10710,16 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $headwaiter->web()->create([
-            'web_id' => $consensts->id,
+            'web_id' => $absences->id,
         ]);
         $headwaiter->api()->create([
             'api_id' => $apiusers->id,
         ]);
         $headwaiter->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'api_id' => $apischedulecreate->id,
         ]);
         $headwaiter->api()->create([
-            'api_id' => $apischedulecreate->id,
+            'api_id' => $apischeduleedit->id,
         ]);
         $headwaiter->api()->create([
             'api_id' => $apireschedulecreate->id,
@@ -10676,15 +10832,14 @@ class DatabaseSeeder extends Seeder
         $headwaiter->api()->create([
             'api_id' => $apipostincidentapprove->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $headwaiter
-        $headwaiter->api()->create([
-            'api_id' => $apiaccesspresences->id,
+        $headwaiter->web()->create([
+            'web_id' => $dailyTask->id,
         ]);
         $headwaiter->api()->create([
-            'api_id' => $apiaccessconsents->id,
+            'api_id' => $apidailytaskpersonal->id,
         ]);
         $headwaiter->api()->create([
-            'api_id' => $apipatchconsents->id,
+            'api_id' => $apibasicapprove->id,
         ]);
         $staffwaiter = DivisionPosition::create([
             'name' => 'Staff of Waiter',
@@ -10693,13 +10848,13 @@ class DatabaseSeeder extends Seeder
             'division_id' => $waiter->id
         ]);
         $staffwaiter->web()->create([
+            'web_id' => $effective->id,
+        ]);
+        $staffwaiter->web()->create([
             'web_id' => $dashboard->id
         ]);
         $staffwaiter->web()->create([
             'web_id' => $profile->id,
-        ]);
-        $staffwaiter->web()->create([
-            'web_id' => $schedule->id,
         ]);
         $staffwaiter->web()->create([
             'web_id' => $reschedule->id,
@@ -10747,19 +10902,13 @@ class DatabaseSeeder extends Seeder
             'web_id' => $incidentEdit->id,
         ]);
         $staffwaiter->web()->create([
-            'web_id' => $consensts->id,
-        ]);
-        $staffwaiter->api()->create([
-            'api_id' => $apimonthschedule->id,
+            'web_id' => $absences->id,
         ]);
         $staffwaiter->api()->create([
             'api_id' => $apireschedulecreate->id,
         ]);
         $staffwaiter->api()->create([
             'api_id' => $apireschedule->id,
-        ]);
-        $staffwaiter->api()->create([
-            'api_id' => $apibasic->id,
         ]);
         $staffwaiter->api()->create([
             'api_id' => $apiincidents->id,
@@ -10827,15 +10976,706 @@ class DatabaseSeeder extends Seeder
         $staffwaiter->api()->create([
             'api_id' => $apiincidentdetail->id,
         ]);
-        //FIX: tambah akses $apiaccesspresences, $apiaccessconsents, $apipatchconsents untuk $staffwaiter
-        $staffwaiter->api()->create([
-            'api_id' => $apiaccesspresences->id,
+
+        // Kitchen
+        $headkitchen->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headkitchen->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headkitchen->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headkitchen->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headkitchen->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headkitchen->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headkitchen->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffkitchen->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffkitchen->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffkitchen->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffkitchen->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffkitchen->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffkitchen->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Reservation / Cashier
+        $headreservation->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headreservation->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffreservation->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffreservation->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffreservation->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffreservation->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffreservation->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffreservation->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $staffcashier->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffcashier->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffcashier->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffcashier->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffcashier->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffcashier->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Guest Experience & Education
+        $headged->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headged->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffged->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffged->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffged->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffged->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffged->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffged->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Multimedia
+        $headmultimedia->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headmultimedia->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $headretail->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headretail->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headretail->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headretail->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headretail->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $headretail->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $staffmultimedia->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffmultimedia->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffmultimedia->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffmultimedia->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffmultimedia->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffmultimedia->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $photographer->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $photographer->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $photographer->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $photographer->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $photographer->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $photographer->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Marketing
+        $headmarketing->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headmarketing->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffmarketing->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffmarketing->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffmarketing->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffmarketing->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffmarketing->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffmarketing->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // AWF
+        $headawf->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headawf->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $veterinary->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $habitat->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $habitat->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $habitat->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $habitat->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $habitat->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $habitat->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $fishroom->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $fishroom->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $fishroom->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $fishroom->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $fishroom->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $fishroom->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $staffawf->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffawf->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffawf->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffawf->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffawf->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffawf->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $assistanawf->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $assistanawf->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $assistanawf->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $assistanawf->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $assistanawf->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $assistanawf->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $apprentice->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $peralihan->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $peralihan->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $peralihan->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $peralihan->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $peralihan->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $peralihan->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $sustainable->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $sustainable->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $sustainable->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $sustainable->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $sustainable->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $sustainable->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Security
+        $headsecurity->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headsecurity->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffsecurity->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffsecurity->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffsecurity->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffsecurity->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffsecurity->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffsecurity->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Facility Care
+        $headfacility->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headfacility->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $stafffacility->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $cleaningservice->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $cleaningservice->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $cleaningservice->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $cleaningservice->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $cleaningservice->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $cleaningservice->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $engineering->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $engineering->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $engineering->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $engineering->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $engineering->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $engineering->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Office
+        $headoffice->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headoffice->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apimonthschedule->id,
+        ]);
+        $hrd->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $inventory->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $inventory->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $inventory->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $inventory->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $inventory->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $inventory->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $accounting->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $accounting->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $accounting->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $accounting->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $accounting->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $accounting->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $receivable->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $receivable->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $receivable->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $receivable->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $receivable->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $receivable->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+        $staffoffice->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $staffoffice->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffoffice->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffoffice->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffoffice->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffoffice->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
+        ]);
+
+        // Waiter
+        $headwaiter->api()->create([
+            'api_id' => $apipatchabsen->id,
+        ]);
+        $headwaiter->api()->create([
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $headwaiter->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $headwaiter->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $headwaiter->api()->create([
+            'api_id' => $apipatchabsenapprove->id,
+        ]);
+        $headwaiter->api()->create([
+            'api_id' => $apiapprovereschedule->id,
+        ]);
+        $headwaiter->api()->create([
+            'api_id' => $apiaccesseffective->id,
         ]);
         $staffwaiter->api()->create([
-            'api_id' => $apiaccessconsents->id,
+            'api_id' => $apipatchabsen->id,
         ]);
         $staffwaiter->api()->create([
-            'api_id' => $apipatchconsents->id,
+            'api_id' => $apideleteabsen->id,
+        ]);
+        $staffwaiter->api()->create([
+            'api_id' => $apipatchreschedule->id,
+        ]);
+        $staffwaiter->api()->create([
+            'api_id' => $apideletereschedule->id,
+        ]);
+        $staffwaiter->api()->create([
+            'api_id' => $apiaccesseffective->id,
+        ]);
+        $staffwaiter->api()->create([
+            'api_id' => $apidailytaskpersonal->id,
         ]);
 
         //FIX: seeding baru Report, Division Report, Area dan Question (tanpa Section)
@@ -10988,8 +11828,6 @@ class DatabaseSeeder extends Seeder
             'description' => 'Area patroli Proshop untuk divisi Security.'
         ]);
 
-        //QUESTION PATROL (SECURITY)
-        //Checklist untuk pertanyaan Apakah..., Upload untuk Upload Foto | case Normal | required_answer true
         //PARKIRAN DEPAN
         $divisionpatrol->question()->create([
             'area_id' => $parkirandepan->id,
@@ -11025,6 +11863,13 @@ class DatabaseSeeder extends Seeder
             'type' => 'Checklist',
             'case' => 'Normal',
             'required_answer' => true
+        ]);
+        $divisionpatrol->question()->create([
+            'area_id' => $parkirandepan->id,
+            'question' => 'Jelaskan masalah yang terjadi di area ini!',
+            'type' => 'Text',
+            'case' => 'Case',
+            'required_answer' => false
         ]);
         $divisionpatrol->question()->create([
             'area_id' => $parkirandepan->id,
@@ -11437,6 +12282,28 @@ class DatabaseSeeder extends Seeder
             'required_answer' => true
         ]);
 
+        foreach ([
+            $tanggalobby,
+            $lobby,
+            $parkiran1,
+            $aksespintubelakang,
+            $parkiran2,
+            $halamanbelakang,
+            $gedung3,
+            $pumproom,
+            $gedung2,
+            $kolam,
+            $proshop,
+        ] as $area) {
+            $divisionpatrol->question()->create([
+                'area_id' => $area->id,
+                'question' => 'Jelaskan masalah yang terjadi di area ini!',
+                'type' => 'Text',
+                'case' => 'Case',
+                'required_answer' => false
+            ]);
+        }
+
         //QUESTION OPENING GEAR CHECK (MULTIMEDIA)
         //Parent: Checklist + Normal | Child: Text + Case, dihubungkan lewat reference_question_id untuk penjelasan jika abnormal
         $openingcamera = $divisionopeninggear->question()->create([
@@ -11623,10 +12490,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         //ASSIGN SUPERVISOR
-        //FIX: hubungkan Supervisor 1 & 2 ke divisi yang diawasi (tabel user assign, satu divisi satu supervisor)
-        //Supervisor 1 -> Reservation / Cashier, Guest Experience & Education, Multimedia, Marketing
-        //Supervisor 2 -> AWF, Security, Facility Care, Office
-        //Marketing & Office tidak berlabel di sheet, diasumsikan ikut Supervisor 1 (Front of House) dan Supervisor 2 (Back of House). Kitchen tidak ada di sheet, belum diassign
         $reservation->assign()->create([
             'user_id' => $Dimas->id
         ]);

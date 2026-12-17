@@ -5,26 +5,34 @@ use App\Http\Controllers\api\CrudProfileController;
 use App\Http\Controllers\api\General\AbsenController;
 use App\Http\Controllers\api\General\LogsController;
 use App\Http\Controllers\api\OtpController;
-use App\Http\Controllers\api\Specific\AssignedAWFController;
+use App\Http\Controllers\api\Specific\ArriveController;
 use App\Http\Controllers\api\Specific\AssignedMultimediaController;
 use App\Http\Controllers\api\Specific\BasicInformationController;
 use App\Http\Controllers\api\Specific\BookingController;
 use App\Http\Controllers\api\Specific\BookingOrderAssignAWFController;
+use App\Http\Controllers\api\Specific\CbcController;
+use App\Http\Controllers\api\Specific\ChimestryController;
 use App\Http\Controllers\api\Specific\ClosingGearCheckController;
 use App\Http\Controllers\api\Specific\ConsumptionController;
 use App\Http\Controllers\api\Specific\ControlController;
 use App\Http\Controllers\api\Specific\DeliveryController;
 use App\Http\Controllers\api\Specific\DietController;
+use App\Http\Controllers\api\Specific\DownloadUsersController;
+use App\Http\Controllers\api\Specific\EffectiveScheduleController;
 use App\Http\Controllers\api\Specific\HealthCheckController;
 use App\Http\Controllers\api\Specific\IncidentController;
 use App\Http\Controllers\api\Specific\ItemController;
+use App\Http\Controllers\api\Specific\JobHistoryController;
 use App\Http\Controllers\api\Specific\MaintenanceController;
 use App\Http\Controllers\api\Specific\MamalReportController;
 use App\Http\Controllers\api\Specific\NotificationController;
 use App\Http\Controllers\api\Specific\OpeningGearCheckController;
 use App\Http\Controllers\api\Specific\OrderController;
+use App\Http\Controllers\api\Specific\PDFUserController;
 use App\Http\Controllers\api\Specific\PoolPlanController;
 use App\Http\Controllers\api\Specific\PoolReportController;
+use App\Http\Controllers\api\Specific\PresenceController;
+use App\Http\Controllers\api\Specific\RescheduleController;
 use App\Http\Controllers\api\Specific\SalesController;
 use App\Http\Controllers\api\Specific\ScheduleController;
 use App\Http\Controllers\api\Specific\SecuirtyDailyController;
@@ -50,10 +58,20 @@ use App\Http\Controllers\api\SuperAdmin\Schedule\MonthController;
 use App\Http\Controllers\api\SuperAdmin\ShiftingController;
 use App\Http\Controllers\api\SuperAdmin\SupervisorAssignController;
 use App\Http\Controllers\api\SuperAdmin\SupplierController;
+use App\Http\Controllers\api\SuperAdmin\SystemController;
 use App\Http\Controllers\api\SuperAdmin\TimeController;
 use App\Http\Controllers\api\SuperAdmin\UsersController;
 use App\Http\Controllers\api\SuperAdmin\WebController;
 use Illuminate\Support\Facades\Route;
+
+
+
+
+
+
+
+
+
 
 
 
@@ -73,7 +91,6 @@ Route::middleware(['auth:sanctum', 'activity'])->group(function () {
 });
 
 Route::post('/user', [UsersController::class, 'store'])->name('super.admin.user.store')->middleware(['auth:sanctum', 'activity', 'super_admin']);
-Route::get('/user/pdf', [UsersController::class, 'alluserdownloadpdf'])->name('user.all.download.pdf')->middleware(['auth:sanctum', 'activity', 'specific']);
 Route::patch('/user/{id}', [UsersController::class, 'update'])->name('super.admin.user.update')->middleware(['auth:sanctum', 'activity', 'super_admin']);
 Route::delete('/user/{id}', [UsersController::class, 'destroy'])->name('super.admin.user.delete')->middleware(['auth:sanctum', 'activity', 'super_admin']);
 Route::patch('/user/status/{id}', [UsersController::class, 'status'])->name('super.admin.user.status')->middleware(['auth:sanctum', 'activity', 'super_admin']);
@@ -82,10 +99,40 @@ Route::get('/user/{id}/contract', [UsersController::class, 'contracts'])->name('
 Route::patch('/user/contract/{id}', [UsersController::class, 'updatecontract'])->name('user.contract.update')->middleware(['auth:sanctum', 'activity', 'specific']);
 Route::patch('/user/{id}/additional', [UsersController::class, 'additional'])->name('super.admin.user.update.additional')->middleware(['auth:sanctum', 'activity', 'super_admin']);
 Route::post('/user/{id}/contract', [UsersController::class, 'newcontract'])->name('user.contract.store')->middleware(['auth:sanctum', 'activity', 'specific']);
-Route::get('/user/{id}/pdf', [UsersController::class, 'userdownloadpdf'])->name('user.download.pdf')->middleware(['auth:sanctum', 'activity', 'specific']);
+Route::get('/user/{id}/pdf', [UsersController::class, 'userdownloadpdf'])->name('user.download.pdf')->middleware(['auth:sanctum', 'activity', 'specific']); //jgn lupa hapus
 Route::delete('/user/delete/{id}', [UsersController::class, 'deletecontract'])->name('user.contract.delete')->middleware(['auth:sanctum', 'activity', 'specific']);
 
+Route::middleware(['auth:sanctum', 'activity', 'specific'])->group(function () {
+    Route::post('/download-pdf/user', [PDFUserController::class, 'store'])->name('specific.request.download.pdf.user');
+    Route::post('/download-xlsx/user', [PDFUserController::class, 'xlsx'])->name('specific.request.download.xlsx.user');
+
+    Route::post('/download-pdf/users', [DownloadUsersController::class, 'pdf'])->name('specific.request.download.pdf.user.all');
+    Route::post('/download-xlsx/users', [DownloadUsersController::class, 'xlsx'])->name('specific.request.download.xlsx.user.all');
+
+    Route::post('/download-pdf/schedule', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.schedule');
+    Route::post('/download-xlsx/schedule', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.schedule');
+
+    Route::post('/download-pdf/reschedule', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.reschedule');
+    Route::post('/download-xlsx/reschedule', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.reschedule');
+
+    Route::post('/download-pdf/effective-schedule', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.schedule.effective');
+    Route::post('/download-xlsx/effective-schedule', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.schedule.effective');
+
+    Route::post('/download-pdf/absence', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.absence');
+    Route::post('/download-xlsx/absence', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.absence');
+
+    Route::post('/upload/presence', [PresenceController::class, 'upload'])->name('specific.request.upload.presence');
+    Route::post('/download-pdf/presence', [PresenceController::class, 'pdf'])->name('specific.request.download.pdf.presence');
+    Route::post('/download-xlsx/presence', [PresenceController::class, 'xlsx'])->name('specific.request.download.xlsx.presence');
+    Route::post('/download-xlsx/templete-presence', [PresenceController::class, 'templete'])->name('specific.request.download.xlsx.templete.presence');
+
+    Route::get('/download/ready', [JobHistoryController::class, 'index'])->name('specific.request.download.ready');
+    Route::get('/download/ready/{id}', [JobHistoryController::class, 'file'])->name('specific.download.file');
+});
+
 Route::middleware(['auth:sanctum', 'activity', 'super_admin'])->group(function () {
+    Route::get('/systems', [SystemController::class, 'index'])->name('super.admin.system.index');
+
     Route::get('/webs', [WebController::class, 'index'])->name('super.admin.web.index');
     Route::post('/web', [WebController::class, 'store']);
     Route::patch('/web/{id}', [WebController::class, 'update']);
@@ -174,13 +221,14 @@ Route::middleware(['auth:sanctum', 'activity', 'super_admin'])->group(function (
 });
 
 Route::middleware(['auth:sanctum', 'activity', 'general'])->group(function () {
+    Route::get('/basics', [BasicInformationController::class, 'index'])->name('general.basics.information.daily');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('general.notification.index');
     Route::post('/months', [MonthController::class, 'index'])->name('general.months.schedule');
     Route::get('/absen', [AbsenController::class, 'index'])->name('general.absen.index');
     Route::get('/items', [ItemController::class, 'index'])->name('general.item.index');
     Route::get('/user/{id}', [UsersController::class, 'show'])->name('user.show');
-    Route::get('/reschedules', [ScheduleController::class, 'index'])->name('general.reschedules');
-    Route::get('/presences', [ScheduleController::class, 'index'])->name('general.presences.index');
+    Route::get('/reschedules', [RescheduleController::class, 'index'])->name('general.reschedules');
+    Route::get('/schedule/effective', [EffectiveScheduleController::class, 'index'])->name('general.effective.schedule.index');
     Route::post('/notification/read', [NotificationController::class, 'read'])->name('specific.notification.read');
     Route::get('/notification/unread/{id}', [NotificationController::class, 'unread'])->name('general.notification.index.unread');
 });
@@ -192,22 +240,28 @@ Route::middleware(['auth:sanctum', 'activity', 'specific'])->group(function () {
     Route::post('/absen', [AbsenController::class, 'store'])->name('specific.absen.store');
     Route::patch('/absen/{id}', [AbsenController::class, 'update'])->name('specific.absen.update');
     Route::delete('/absen/{id}', [AbsenController::class, 'destroy'])->name('specific.absen.delete');
+    Route::patch('/absen/{id}/approval', [AbsenController::class, 'update'])->name('specific.absen.approval');
+    Route::patch('/absen/{id}/acknowledged', [AbsenController::class, 'update'])->name('specific.absen.acknowledged');
     Route::post('/schedule', [ScheduleController::class, 'store'])->name('specific.schedule.create');
-    Route::post('/reschedule', [ScheduleController::class, 'store'])->name('specific.reschedule.create');
-    Route::post('/schedule/download', [ScheduleController::class, 'download'])->name('specific.schedule.download');
-    Route::get('/schedule/effective', [SecurityVisitorController::class, 'index'])->name('specific.effective.schedule.index');
-    Route::get('/schedule/effective/download', [SecurityVisitorController::class, 'download'])->name('specific.effective.schedule.download');
-    Route::post('/presence', [NotificationController::class, 'read'])->name('specific.presence.store');
+    Route::patch('/schedule', [ScheduleController::class, 'store'])->name('specific.schedule.update');
+    Route::get('/presences', [PresenceController::class, 'index'])->name('specific.presences.index');
+    Route::post('/presence', [PresenceController::class, 'read'])->name('specific.presence.store');
+    Route::delete('/presence/{month}', [PresenceController::class, 'read'])->name('specific.presence.delete');
 
-    Route::get('/consents', [SecurityVisitorController::class, 'index'])->name('specific.consents.index');
-    Route::patch('/consent/{id}', [SecurityVisitorController::class, 'store'])->name('specific.consents.update');
-    Route::post('/consent/{id}', [SecurityVisitorController::class, 'store'])->name('specific.consents.approval');
+    Route::post('/reschedule', [RescheduleController::class, 'store'])->name('specific.reschedule.create');
+    Route::patch('/reschedule/{id}', [RescheduleController::class, 'update'])->name('specific.reschedule.update');
+    Route::delete('/reschedule/{id}', [RescheduleController::class, 'destroy'])->name('specific.reschedule.delete');
+    Route::patch('/reschedules/{id}/approval', [RescheduleController::class, 'approve'])->name('specific.reschedule.approval');
+    Route::patch('/reschedules/{id}/acknowledged', [RescheduleController::class, 'acknowledged'])->name('specific.reschedule.acknowledged');
 
-    Route::get('/basics', [BasicInformationController::class, 'index'])->name('specific.basics.information.daily');
+    Route::get('/basics', [BasicInformationController::class, 'index'])->name('specific.basics.information.daily.index');
+    Route::get('/dailies', [BasicInformationController::class, 'my'])->name('specific.basics.information.daily.personal');
     Route::post('/basic', [BasicInformationController::class, 'store'])->name('specific.basics.information.daily.create');
     Route::patch('/basic/{id}', [BasicInformationController::class, 'update'])->name('specific.basics.information.daily.update');
     Route::delete('/basic/{id}', [BasicInformationController::class, 'destroy'])->name('specific.basics.information.daily.delete');
     Route::patch('/basic/{id}/done', [BasicInformationController::class, 'done'])->name('specific.basics.information.daily.done');
+    Route::post('/basic/{id}/approve', [BasicInformationController::class, 'approve'])->name('specific.basics.information.daily.approve');
+    Route::post('/basic/{id}/acknowledged', [BasicInformationController::class, 'acknowledged'])->name('specific.basics.information.daily.acknowledged');
 
     Route::get('/patrols', [SecuirtyDailyController::class, 'index'])->name('specific.patrol.index');
     Route::post('/patrol', [SecuirtyDailyController::class, 'store'])->name('specific.patrol.store');
@@ -297,10 +351,10 @@ Route::middleware(['auth:sanctum', 'activity', 'specific'])->group(function () {
     Route::post('/orderapprove', [OrderController::class, 'approve'])->name('specific.purchase.order.approve');
 
     Route::get('/orderapprove', [OrderController::class, 'inventory'])->name('specific.purchase.order.approved.index');
-    Route::get('/arrives', [OrderController::class, 'index'])->name('specific.arrive.index');
-    Route::post('/arrive', [OrderController::class, 'store'])->name('specific.arrive.store');
-    Route::patch('/arrive/{id}', [OrderController::class, 'update'])->name('specific.order.update');
-    Route::patch('/arrive/{id}/approve', [OrderController::class, 'update'])->name('specific.arrive.approve');
+    Route::get('/arrives', [ArriveController::class, 'index'])->name('specific.arrive.index');
+    Route::post('/arrive', [ArriveController::class, 'store'])->name('specific.arrive.store');
+    Route::patch('/arrive/{id}', [ArriveController::class, 'update'])->name('specific.order.update');
+    Route::patch('/arrive/{id}/approve', [ArriveController::class, 'update'])->name('specific.arrive.approve');
 
     Route::post('/notification', [NotificationController::class, 'store'])->name('specific.notification.store');
     Route::patch('/notification/{id}', [NotificationController::class, 'update'])->name('specific.notification.update');
@@ -350,7 +404,19 @@ Route::middleware(['auth:sanctum', 'activity', 'specific'])->group(function () {
     Route::post('/closegearcheck/approval/{id}', [ClosingGearCheckController::class, 'approve'])->name('specific.closing.gear.approval');
     Route::patch('/closegearcheck/acknowledged/{id}', [ClosingGearCheckController::class, 'acknowledged'])->name('specific.closing.gear.acknowledged');
 
-    Route::get('/schedule/effective', [ScheduleController::class, 'effective'])->name('specific.effective.schedule.index');
+    Route::get('/cbcs', [CbcController::class, 'index'])->name('specific.cbc.index');
+    Route::post('/cbs', [CbcController::class, 'store'])->name('specific.cbc.store');
+    Route::patch('/cbs/{id}', [CbcController::class, 'update'])->name('specific.cbc.update');
+    Route::delete('/cbs/{id}', [CbcController::class, 'destroy'])->name('specific.cbc.delete');
+    Route::post('/cbs/approval/{id}', [CbcController::class, 'approve'])->name('specific.cbc.approval');
+    Route::patch('/cbs/acknowledged/{id}', [CbcController::class, 'acknowledged'])->name('specific.cbc.acknowledged');
+
+    Route::get('/chimestries', [ChimestryController::class, 'index'])->name('specific.chimestries.index');
+    Route::post('/chimestry', [ChimestryController::class, 'store'])->name('specific.chimestry.store');
+    Route::patch('/chimestry/{id}', [ChimestryController::class, 'update'])->name('specific.chimestry.update');
+    Route::delete('/chimestry/{id}', [ChimestryController::class, 'destroy'])->name('specific.chimestry.delete');
+    Route::post('/chimestry/approval/{id}', [ChimestryController::class, 'approve'])->name('specific.chimestry.approval');
+    Route::patch('/chimestry/acknowledged/{id}', [ChimestryController::class, 'acknowledged'])->name('specific.chimestry.acknowledged');
 });
 
 Route::middleware(['auth:sanctum', 'activity', 'super_admin'])->prefix('priority-first')->group(function () {

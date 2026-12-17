@@ -673,11 +673,11 @@ class UsersController extends Controller
             $divisi = $creator->getlevel() == 1 ? 'Admin' : 'Office';
             $pdf = Pdf::loadView('UserPdf', ['user' => $user, 'tanggal' => $tanggal, 'by' => $by, 'divisi' => $divisi, 'contracts' => $result]);
             DB::commit();
-            return $pdf->download('user' . '.pdf');
+            // return $pdf->download('user' . '.pdf');
         } catch (Exception $e) {
             DB::rollBack();
             Log::error([
-                'title' => 'Download PDF all user',
+                'title' => 'Crea all user',
                 'file' => 'Controller : api/SuperAdmin/UsersController.php',
                 'pesan' => $e->getMessage(),
                 'baris' => $e->getLine()
@@ -685,6 +685,7 @@ class UsersController extends Controller
             return response()->json(['message' => 'Server Error'], 500);
         }
     }
+    
     public function alluserdownloadxlsx() {}
     public function userdownloadxlsx($id) {}
 }

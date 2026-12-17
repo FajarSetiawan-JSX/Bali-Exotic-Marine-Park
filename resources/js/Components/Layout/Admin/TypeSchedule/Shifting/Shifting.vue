@@ -193,6 +193,6 @@ onMounted(()=>{
     </div>
 
     <Create v-if="modalcreate" :worktime="props?.worktime" @close="modalcreate = false" @success="handlesuccesscreate" />
-    <Delete v-if="modaldelete" :division="divisi" @close="handleclosedelete" @success="handlesuccessdelete" />
+    <Delete v-if="modaldelete" :time="time" @close="handleclosedelete" @success="handlesuccessdelete" />
     <Update v-if="modalupdate" @close="handlecloseupdate" :time="time" @success="handlesuccessupdate" />
 </template>

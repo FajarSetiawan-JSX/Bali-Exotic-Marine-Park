@@ -1,5 +1,5 @@
 <script setup>
-import Card from '@/Components/Layout/Supervisor/Reschedule/Card.vue';
+import Card from '@/Components/Layout/Specific/Reschedule/Card.vue';
 import PaginationNumber from '@/Components/PaginationNumber.vue';
 import SearchAnimation from '@/Components/SearchAnimation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -8,8 +8,6 @@ import { ArrowLeft, Mail, MailOpen } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue';
 import { eror } from '@/Helper/Toast';
 import axios from 'axios';
-import LoadingPulse from '@/Components/LoadingPulse.vue';
-import Loading from '@/Components/Loading.vue';
 import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
 
 const loading = ref(false);
@@ -23,15 +21,26 @@ async function get(page = 1) {
                 page: page
             }
         });
-        reschedules.value = response.data.data;
-        pagination.value = response.data.meta;
+        reschedules.value = response?.data?.data ?? [];
+        pagination.value = response?.data?.meta ?? {};
     }catch(error){
         eror(error)
     }finally{
         loading.value = false;
     }
 }
-
+function handlesuccessapproval(respon){
+    let data = reschedules.value.find(value => value.id == respon?.id);
+    if(data){
+        data = Object.assign(data, respon);
+    }
+}
+function handlesuccessacknowledged(respon){
+    let data = reschedules.value.find(value => value.id == respon?.id);
+    if(data){
+        data = Object.assign(data, respon);
+    }
+}
 function next(page){
     if(page){
         get(page)
@@ -124,8 +133,8 @@ onMounted(()=>{
             </template>
             <template v-else>
                 <template v-if="reschedules.length > 0">
-                    <div class="my-5 grid grid-cols-1 lg:grid-cols-2">
-                        <Card />
+                    <div class="space-y-3 grid grid-cols-1 my-5">
+                        <Card v-for="value in reschedules" :key="value.id" :reschedule="value" @successapproval="handlesuccessapproval" @successacknowledged="handlesuccessacknowledged" />
                     </div>
                 </template>
                 <template v-else>

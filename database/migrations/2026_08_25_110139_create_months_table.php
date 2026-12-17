@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('months', function (Blueprint $table) {
             $table->id();
             $table->string('month', 7)->unique();
+            $table->text('file')->nullable();
             $table->timestamps();
         });
     }

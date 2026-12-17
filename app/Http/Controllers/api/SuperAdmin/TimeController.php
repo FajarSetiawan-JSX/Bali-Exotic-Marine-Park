@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\api\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Templete;
 use App\Models\Time;
 use Exception;
 use Illuminate\Http\Request;
@@ -62,6 +63,7 @@ class TimeController extends Controller
         try {
             $user = Auth::user();
             $time = Time::where('id', '=', $id)->first();
+            $skiptemplete = $time->name == $valid['name'] ? true : false;
             $time->update([
                 'name' => $valid['name'],
                 'slug' => Str::slug($valid['name']),
@@ -70,6 +72,18 @@ class TimeController extends Controller
                 'break_start' => $valid['break_start'],
                 'break_end' => $valid['break_end']
             ]);
+            if ($skiptemplete == false) {
+                $templetes = Templete::whereHas('templetetime.time', function ($query) use ($time) {
+                    $query->where('id', '=', $time->id);
+                })->get();
+                if($templetes->count() > 0) {
+                    foreach ($templetes as $templete) {
+                        $templete->update([
+                            'name' => $valid['name']
+                        ]);
+                    }
+                }
+            }
             $user->log()->create([
                 'log' => 'Update full time schedule ' . now()
             ]);
@@ -95,6 +109,16 @@ class TimeController extends Controller
         $data = Time::where('id', '=', $id)->first();
         if (!$data) {
             return response()->json(['message' => 'Time not found'], 404);
+        }
+        $templetes = Templete::whereHas('templetetime.time', function ($query) use ($data) {
+            $query->where('id', '=', $data->id);
+        })->get();
+        if($templetes->count() > 0) {
+            foreach ($templetes as $templete) {
+                $templete->update([
+                    'active' => false
+                ]);
+            }
         }
         $data->delete();
         return response()->json(['message' => 'Time deleted successfully']);

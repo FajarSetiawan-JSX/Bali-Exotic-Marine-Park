@@ -1,60 +1,130 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
-import { onMounted, ref, watch, onBeforeUnmount } from 'vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
 import axios from 'axios';
 import { eror, succes } from '@/Helper/Toast';
 import SearchAnimation from '@/Components/SearchAnimation.vue';
-import { FileText, Check, SquarePen, ArrowLeft, Pen, Eye, EyeOff, ShieldX, Trash, Sheet, LucideSheet, Fingerprint, CloudUpload } from 'lucide-vue-next';
-import PaginationNumber from '@/Components/PaginationNumber.vue';
-import { usePage } from '@inertiajs/vue3';
+import { ArrowLeft, Fingerprint, CloudUpload, Download } from 'lucide-vue-next';
 import vSelect from 'vue-select';
 import 'vue-select/dist/vue-select.css';
+import FullScreenLoading from '@/Components/FullScreenLoading.vue';
+import LoadingPrimary from '@/Components/Layout/LoadingPrimary.vue';
+import Upload from '@/Components/Layout/General/Presence/Upload.vue';
 
-const user = usePage().props?.auth;
-const props = defineProps(['permissions']);
-const filterpermission = ref('');
+const props = defineProps(['months']);
+const today = new Date();
+const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+const filtermonth = ref(props.months?.find((month) => month.month === currentMonth) ?? {
+    id: null,
+    month: currentMonth,
+});
 const search = ref('');
 const presences = ref([]);
+const days = ref([]);
 const loading = ref(false);
-const pagination = ref({});
-async function get(page = 1) {
+const loadingdua = ref(false);
+const modalupdate = ref(false);
+const uploadProcessing = ref(false);
+const uploadMonthId = ref(null);
+let uploadPolling = null;
+let checkingUpload = false;
+let uploadPollingErrorShown = false;
+
+async function get(page = 1, monthId = filtermonth.value?.id, isUploadPoll = false) {
     try{
         loading.value = true;
-        const response = await axios.get(route('user.contract.index'),{
+        const response = await axios.get(route('specific.presences.index'),{
             params: {
                 page: page,
                 search: search.value,
+                month: monthId ?? ''
             }
         });
         presences.value = response?.data?.data ?? [];
-        pagination.value = response?.data?.meta ?? {};
+        days.value = response?.data?.days ?? [];
+        uploadPollingErrorShown = false;
+        return response?.data;
     }catch(error){
-        eror(error?.response?.status, error?.response?.data?.message);
+        if (!isUploadPoll || !uploadPollingErrorShown) {
+            eror(error?.response?.status, error?.response?.data?.message);
+            uploadPollingErrorShown = isUploadPoll;
+        }
+        return null;
     }finally{
         loading.value = false;
     }
 }
-function next(page){
-    if(page){
-        get(page)
+async function download() {
+    if(!filtermonth.value?.id) return eror('Error', 'Please select month first');
+    try{
+        loadingdua.value = true;
+        const response = await axios.post(route('specific.request.download.xlsx.templete.presence', {
+            month: filtermonth.value?.id
+        }));
+        succes('Processing', 'Request download XLSX templete presence has been successfully sent. Please wait for the process to complete.');
+        let jobs = JSON.parse(localStorage.getItem('download') || '[]');
+        jobs.push(response?.data?.id);
+        localStorage.setItem('download', JSON.stringify(jobs));
+    }catch(error){
+        eror(error?.response?.status, error?.response?.data?.message);
+    }finally{
+        loadingdua.value = false;
     }
 }
-function page(page){
-    if(page){
-        get(page)
+
+function presenceForDay(employee, day) {
+    return employee?.presences?.[day] ?? null;
+}
+
+function isOff(employee, day) {
+    const presence = presenceForDay(employee, day);
+    return !presence || (presence.in === null && presence.out === null);
+}
+
+function profileUrl(employee) {
+    return employee?.profile
+        ? `/storage/${employee.profile}`
+        : `https://ui-avatars.com/api/?background=2DD4BF&color=fff&name=${encodeURIComponent(employee?.name ?? '')}`;
+}
+
+async function pollUpload() {
+    if (uploadMonthId.value === null || checkingUpload) return;
+    checkingUpload = true;
+    try {
+        const response = await get(1, uploadMonthId.value, true);
+        if (!response) return;
+        if (response.uploading === false) {
+            clearInterval(uploadPolling);
+            uploadPolling = null;
+            uploadMonthId.value = null;
+            uploadProcessing.value = false;
+            succes('Success', 'Presence upload completed successfully.');
+        }
+    } finally {
+        checkingUpload = false;
     }
 }
-function prev(page){
-    if(page){
-        get(page)
+
+function handlesuccessupload(monthId) {
+    modalupdate.value = false;
+    const uploadedMonth = props.months?.find((month) => String(month.id) === String(monthId));
+    if (uploadedMonth) {
+        filtermonth.value = uploadedMonth;
     }
+    uploadMonthId.value = monthId;
+    uploadProcessing.value = true;
+    succes('Processing', 'Presence upload is processing.');
+    pollUpload();
+    clearInterval(uploadPolling);
+    uploadPolling = setInterval(pollUpload, 5000);
 }
-watch(() => filterpermission.value, (filter) => {
-    if(filter != ''){
-        return get();
-    };
-    return get();
+
+watch(() => filtermonth.value?.id, () => get(), { immediate: true });
+watch(() => search.value, () => get());
+
+onBeforeUnmount(() => {
+    clearInterval(uploadPolling);
 });
 </script>
 
@@ -65,14 +135,17 @@ watch(() => filterpermission.value, (filter) => {
             <h1 class="font-semibold">Presences</h1>
         </template>
 
-        <section data-aos="fade-down" class="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-slate-900 via-sky-950 to-sky-800 p-6 text-white md:flex-row md:items-center md:justify-between">
-            <div class="max-w-xl">
-                <p data-aos="fade-right" data-aos-delay="100" class="flex items-center gap-2 text-xs font-semibold text-sky-400"><Fingerprint class="size-4" /> Bali Exotic Marine Park • Attendance</p>
+        <section data-aos="fade-down" class="flex flex-col gap-4 rounded-2xl bg-gradient-to-r from-slate-900 from-30% via-sky-950 to-sky-900 p-6 text-white md:flex-row md:items-center md:justify-between md:px-9">
+            <div class="max-w-2xl">
+                <p data-aos="fade-right" data-aos-delay="100" class="flex items-center gap-2 text-sm font-semibold text-sky-500"><Fingerprint class="size-4 shrink-0" /> Bali Exotic Marine Park • Attendance</p>
                 <h1 data-aos="fade-right" data-aos-delay="200" class="mt-2 text-xl font-bold">Employee Presences</h1>
-                <p data-aos="fade-right" data-aos-delay="300" class="mt-1 text-sm text-slate-300">Track daily employee check-in times, review scheduled off-days, and upload attendance logs from biometric or CSV exports.</p>
+                <p data-aos="fade-right" data-aos-delay="300" class="mt-2 text-sm text-slate-300">Track daily employee check-in times, review scheduled off-days, and upload attendance logs from biometric or CSV exports.</p>
             </div>
 
-            <button data-aos="zoom-in" data-aos-delay="400" type="button" class="flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-400 md:shrink-0"><CloudUpload class="size-4" /> Upload Presences</button>
+            <div data-aos="zoom-in" data-aos-delay="400" class="flex flex-col gap-3 sm:flex-row md:shrink-0 md:flex-col">
+                <button type="button" @click="modalupdate = true" :disabled="uploadProcessing" class="flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-7 py-3 text-sm font-semibold shadow-lg shadow-sky-500/20 transition hover:bg-sky-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"><CloudUpload class="size-4" /> Upload Presences</button>
+                <button type="button" @click="download" :disabled="loadingdua" class="flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/20 active:scale-95"><Download class="size-4" /> Download Template</button>
+            </div>
         </section>
 
         <section class="space-y-4 my-5">
@@ -90,179 +163,69 @@ watch(() => filterpermission.value, (filter) => {
                         </template>
                     </SearchAnimation>
                 </div>
-                <vSelect v-model="filterpermission" :options="props?.permissions" label="name" class="division-select" placeholder="Default Month" />
+                <vSelect v-model="filtermonth" :options="props?.months" label="month" class="division-select" placeholder="Default Month" />
             </div>
         </section>
 
+        <p v-if="uploadProcessing" class="mb-3 text-sm font-medium text-sky-700">
+            Upload bulan {{ filtermonth?.month }} sedang diproses. Tabel akan diperbarui otomatis setelah selesai.
+        </p>
+
         <div class="w-full overflow-x-auto rounded-xl border border-gray-200 bg-white">
-            <table class="w-full border-separate border-spacing-0 text-xs">
-                <thead>
+            <table class="w-full border-separate border-spacing-0 text-center text-xs [&_td]:border-b [&_td]:border-r [&_td]:border-gray-100 [&_td]:p-2 [&_th]:border-b [&_th]:border-r [&_th]:border-gray-100 [&_th]:p-2 [&_tr>:last-child]:border-r-0 [&_tbody_tr:last-child>td]:border-b-0">
+                <thead class="text-gray-500">
                     <tr>
-                        <th class="sticky left-0 z-20 w-40 min-w-40 border-b border-r border-gray-200 bg-white p-3 text-left font-semibold uppercase text-gray-700 sm:w-56 sm:min-w-56">Employee Name</th>
-                        <th v-for="n in 31" :key="n" class="min-w-28 border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="[4, 5].includes((n - 1) % 7) ? 'bg-gray-100' : 'bg-white'">
-                            <p class="text-sm font-semibold text-gray-900">{{ n }}</p>
-                            <p class="font-medium text-gray-500">{{ ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'][(n - 1) % 7] }}</p>
+                        <th rowspan="2" class="sticky left-0 z-20 hidden w-12 min-w-12 bg-white sm:table-cell">NO</th>
+                        <th rowspan="2" class="sticky left-0 z-20 min-w-40 bg-white text-left uppercase sm:left-12 sm:min-w-56">Employee</th>
+                        <th v-for="day in days" :key="day.date" colspan="2">
+                            <p class="text-sm font-semibold text-gray-900">{{ day.number }}</p>
+                            <p class="font-medium">{{ day.weekday }}</p>
                         </th>
                     </tr>
+                    <tr class="bg-gray-50">
+                        <template v-for="day in days" :key="day.date">
+                            <th class="min-w-14 text-emerald-600 [border-right-style:dashed]">IN</th>
+                            <th class="min-w-14">OUT</th>
+                        </template>
+                    </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
+                <tbody class="font-medium text-gray-700">
+                    <tr v-if="loading && presences.length === 0">
+                        <td :colspan="2 + days.length * 2" class="py-8 text-gray-500">Loading presences...</td>
+                    </tr>
+                    <tr v-else-if="presences.length === 0">
+                        <td :colspan="2 + days.length * 2" class="py-8 text-gray-500">No presences found for this month.</td>
+                    </tr>
+                    <tr v-for="(employee, index) in presences" :key="employee.id">
+                        <td class="sticky left-0 z-10 hidden bg-white text-gray-500 sm:table-cell">{{ index + 1 }}</td>
+                        <td class="sticky left-0 z-10 bg-white text-left sm:left-12">
                             <div class="flex items-center gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">MW</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900">Made Wijaya</p>
-                                <p class="truncate text-gray-500">Marine Trainer</p>
-                            </div>
-                            </div>
-                        </td>
-                        <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 0 ? 'bg-gray-100' : 'bg-white'">
-                            <div class="grid justify-items-center gap-1">
-                            <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 0 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                                <Check v-if="n % 7 !== 0" class="size-3" :stroke-width="3" />
-                            </span>
-                            <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 0 ? 'OFF' : '08:00-17:00' }}</span>
+                                <img :src="profileUrl(employee)" :alt="employee.name" class="size-10 shrink-0 rounded-full object-cover">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-gray-900">{{ employee.name }}</p>
+                                    <span class="rounded-sm bg-blue-50 px-1.5 text-blue-700">{{ employee.division }}</span>
+                                    <p class="mt-1 font-normal text-gray-500">{{ employee.position }}</p>
+                                </div>
                             </div>
                         </td>
-                    </tr>
-                    <tr>
-                        <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                            <div class="flex items-center gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">KA</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900">Kadek Ayu Lestari</p>
-                                <p class="truncate text-gray-500">Guest Relations</p>
-                            </div>
-                            </div>
-                        </td>
-                        <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 6 ? 'bg-gray-100' : 'bg-white'">
-                            <div class="grid justify-items-center gap-1">
-                            <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 6 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                                <Check v-if="n % 7 !== 6" class="size-3" :stroke-width="3" />
-                            </span>
-                            <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 6 ? 'OFF' : '08:30-17:30' }}</span>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                            <div class="flex items-center gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">PP</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900">Putu Pratama</p>
-                                <p class="truncate text-gray-500">Lead Aquarist</p>
-                            </div>
-                            </div>
-                        </td>
-                        <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 5 ? 'bg-gray-100' : 'bg-white'">
-                            <div class="grid justify-items-center gap-1">
-                            <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 5 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                                <Check v-if="n % 7 !== 5" class="size-3" :stroke-width="3" />
-                            </span>
-                            <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 5 ? 'OFF' : '07:00-16:00' }}</span>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                            <div class="flex items-center gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">NL</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900">Ni Luh Sari Dewi</p>
-                                <p class="truncate text-gray-500">Ticketing Staff</p>
-                            </div>
-                            </div>
-                        </td>
-                        <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 4 ? 'bg-gray-100' : 'bg-white'">
-                            <div class="grid justify-items-center gap-1">
-                            <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 4 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                                <Check v-if="n % 7 !== 4" class="size-3" :stroke-width="3" />
-                            </span>
-                            <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 4 ? 'OFF' : '09:00-18:00' }}</span>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                            <div class="flex items-center gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">KP</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900">Komang Putra</p>
-                                <p class="truncate text-gray-500">Safety Lifeguard</p>
-                            </div>
-                            </div>
-                        </td>
-                        <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 3 ? 'bg-gray-100' : 'bg-white'">
-                            <div class="grid justify-items-center gap-1">
-                            <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 3 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                                <Check v-if="n % 7 !== 3" class="size-3" :stroke-width="3" />
-                            </span>
-                            <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 3 ? 'OFF' : '08:00-17:00' }}</span>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                            <div class="flex items-center gap-3">
-                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">WA</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900">Wayan Adi Kusuma</p>
-                                <p class="truncate text-gray-500">Veterinary Team</p>
-                            </div>
-                            </div>
-                        </td>
-                        <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 2 ? 'bg-gray-100' : 'bg-white'">
-                            <div class="grid justify-items-center gap-1">
-                            <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 2 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                                <Check v-if="n % 7 !== 2" class="size-3" :stroke-width="3" />
-                            </span>
-                            <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 2 ? 'OFF' : '07:30-16:30' }}</span>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                    <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                        <div class="flex items-center gap-3">
-                        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">KD</span>
-                        <div class="min-w-0">
-                            <p class="truncate text-sm font-semibold text-gray-900">Ketut Dewi Anggreni</p>
-                            <p class="truncate text-gray-500">Admin HRD</p>
-                        </div>
-                        </div>
-                    </td>
-                    <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 1 ? 'bg-gray-100' : 'bg-white'">
-                        <div class="grid justify-items-center gap-1">
-                        <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 1 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                            <Check v-if="n % 7 !== 1" class="size-3" :stroke-width="3" />
-                        </span>
-                        <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 1 ? 'OFF' : '08:00-17:00' }}</span>
-                        </div>
-                    </td>
-                    </tr>
-                    <tr>
-                    <td class="sticky left-0 z-10 border-b border-r border-gray-200 bg-white p-3">
-                        <div class="flex items-center gap-3">
-                        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">NR</span>
-                        <div class="min-w-0">
-                            <p class="truncate text-sm font-semibold text-gray-900">Nyoman Raka</p>
-                            <p class="truncate text-gray-500">Pool Maintenance</p>
-                        </div>
-                        </div>
-                    </td>
-                    <td v-for="n in 31" :key="n" class="border-b border-r border-gray-200 p-2 text-center last:border-r-0" :class="n % 7 === 0 ? 'bg-gray-100' : 'bg-white'">
-                        <div class="grid justify-items-center gap-1">
-                        <span class="grid size-4 place-items-center rounded-sm" :class="n % 7 === 0 ? 'border border-gray-400 bg-white' : 'bg-emerald-500 text-white'">
-                            <Check v-if="n % 7 !== 0" class="size-3" :stroke-width="3" />
-                        </span>
-                        <span class="whitespace-nowrap font-medium text-gray-700">{{ n % 7 === 0 ? 'OFF' : '06:30-15:30' }}</span>
-                        </div>
-                    </td>
+                        <template v-for="day in days" :key="day.date">
+                            <td v-if="isOff(employee, day.number)" colspan="2" class="bg-gray-50 text-gray-500">OFF</td>
+                            <template v-else>
+                                <td class="[border-right-style:dashed]">{{ presenceForDay(employee, day.number)?.in ?? '-' }}</td>
+                                <td>{{ presenceForDay(employee, day.number)?.out ?? '-' }}</td>
+                            </template>
+                        </template>
                     </tr>
                 </tbody>
             </table>
         </div>
-        
-        <PaginationNumber :pagination="pagination" :name="'Presences'" @next="next" @page="page" @prev="prev" />
+
+        <Upload v-if="modalupdate" @close="modalupdate = false" :months="props?.months" @success="handlesuccessupload" />
+
+        <FullScreenLoading v-if="loadingdua">
+            <LoadingPrimary />
+        </FullScreenLoading>
+
     </AuthenticatedLayout>
 </template>
 

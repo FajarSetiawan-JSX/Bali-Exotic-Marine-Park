@@ -14,7 +14,6 @@ import Alert from '@/Components/Layout/Specific/Security/Visitor/Alert.vue';
 import Menu from '@/Components/Menu.vue';
 import CreateDelevery from '@/Components/Layout/Specific/Security/Delivery/CreateDelevery.vue';
 import BookingCreate from '@/Components/Layout/Specific/Booking/BookingCreate.vue';
-import LogisticsCreate from '@/Components/Layout/Specific/Logistics/LogisticsCreate.vue';
 import OrderCreate from '@/Components/Layout/Specific/Order/OrderCreate.vue';
 import PoolCreate from '@/Components/Layout/Specific/Pool/PoolCreate.vue';
 import MamalReportCreate from '@/Components/Layout/Specific/Mamals/MamalReportCreate.vue';
@@ -40,13 +39,11 @@ const tipe = ref('');
 const modalalert = ref(false)
 const modalvisitor = ref(false);
 const modalbooking = ref(false);
-const modallogistic = ref(false);
 const modalorder = ref(false);
 const modalpool = ref(false);
 const modalmamal = ref(false);
 const modalmamalvet = ref(false);
 const modaldiet = ref(false);
-const modalblood = ref(false);
 const modalplan = ref(false);
 const modalworkorder = ref(false);
 const record = ref({});
@@ -194,19 +191,6 @@ function handlesuccesscreatepurchaseorder(data){
     }
     purchases.value?.push(order);
 
-}
-function handleopenlogistic(data){
-    modallogistic.value = true;
-    record.value = data;
-}
-function handlecloselogistic(){
-    modallogistic.value = false;
-    record.value = {};
-}
-function handlesuccesslogistic(){
-    modallogistic.value = false;
-    succes('Success', 'Success receiving good');
-    window.location.reload();
 }
 onMounted(()=>{
     basic.value = props?.basic;
@@ -424,10 +408,10 @@ const poolplans = ref([]);
                     <div>
                         <div class="flex flex-wrap items-center gap-2 mb-4">
                             <span class="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs md:text-sm">
-                            <Calendar class="size-3.5" /> {{ basic?.date }}
+                                <Calendar class="size-3.5" /> {{ basic?.date }}
                             </span>
                             <span class="flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-3 py-1 text-xs md:text-sm text-emerald-300">
-                            <Clock class="size-3.5" /> {{ basic?.time }} {{ formatTime(basic?.start) }} - {{ formatTime(basic?.end) }}
+                                <Clock class="size-3.5" /> {{ basic?.time }} {{ formatTime(basic?.start) }} - {{ formatTime(basic?.end) }}
                             </span>
                         </div>
                         <h1 class="text-xl md:text-2xl xl:text-3xl font-semibold">Halo, {{ basic?.name }}!</h1>
@@ -487,6 +471,12 @@ const poolplans = ref([]);
                                 </Menu>
                                 <Menu v-if="user.web.includes('specific.assign.booking.mm.create')" :href="route('specific.assign.booking.mm.create', props?.basic?.id)" class="flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs md:text-sm hover:bg-white/20 active:scale-95 transition-all duration-300">
                                     <UserRoundCheck class="size-4" /> Assign Staff
+                                </Menu>
+                                <Menu v-if="user.web.includes('specific.cbc.create')" :href="route('specific.cbc.create', props?.basic?.id)" class="flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs md:text-sm hover:bg-white/20 active:scale-95 transition-all duration-300">
+                                    <Syringe class="size-4" /> CBC
+                                </Menu>
+                                <Menu v-if="user.web.includes('specific.chimestry.create')" :href="route('specific.chimestry.create', props?.basic?.id)" class="flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs md:text-sm hover:bg-white/20 active:scale-95 transition-all duration-300">
+                                    <Syringe class="size-4" /> Chemistry
                                 </Menu>
                             </div>
                             <form action="" @submit.prevent="done">
@@ -1029,7 +1019,7 @@ const poolplans = ref([]);
         </section>
 
         <section v-if="user.api.includes('specific.purchase.order.approved.index')" class="my-5">
-            <TablePurchaseOrder @arrive="handleopenlogistic" />
+            <TablePurchaseOrder :basic="props?.basic" />
         </section>
 
         <section v-if="user.api.includes('specific.work.order.assign.maintenance.index')" class="my-5">
@@ -1040,7 +1030,6 @@ const poolplans = ref([]);
         <Alert v-if="modalalert" :tipe="tipe" @close="handleclosealert" />
         <CreateDelevery v-if="modaldelivery" @close="modaldelivery = false" :basic="props?.basic" @success="handlesuccesscreatedelivery" />
         <BookingCreate v-if="modalbooking" @close="modalbooking = false" @success="handlesuccesscreatebooking" :programcategories="props?.programcategories" :bookingmethodes="props?.bookingmethodes" :basic="props?.basic" />
-        <LogisticsCreate v-if="modallogistic" @close="handlecloselogistic" :basic="props?.basic" :order="record" @success="handlesuccesslogistic"  />
         <OrderCreate v-if="modalorder" @close="modalorder = false" :basic="props?.basic" :items="props?.items" @success="handlesuccesscreatepurchaseorder" />
         <PoolCreate v-if="modalpool" @close="modalpool = false" :basic="props?.basic" :pools="props?.pools" @success="handlesuccesscreatepool" />
         <PoolPlanCreate v-if="modalplan" @close="modalplan = false" :basic="props?.basic" :pools="props?.pools" :poolplans="poolplans" @success="handlesuccesscreatepoolplan" />

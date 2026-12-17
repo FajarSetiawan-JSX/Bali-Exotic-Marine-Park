@@ -26,4 +26,24 @@ class AssignSupervisor extends Model
     {
         return $this->hasMany(WorkOrderResult::class, 'assign_supervisor_id');
     }
+    public function acknowledgedreschedule(): HasMany
+    {
+        return $this->hasMany(RescheduleAcknowledged::class, 'spv_id');
+    }
+    public function acknowledgedabsence(): HasMany
+    {
+        return $this->hasMany(AbsenceAcknowledged::class, 'spv_id');
+    }
+    public function acknowledgedbasicinformation(): HasMany
+    {
+        return $this->hasMany(BasicInformationAcknowledged::class, 'spv_id');
+    }
+    public function acknowledgedcbc(): HasMany
+    {
+        return $this->hasMany(CbcAcknowledged::class, 'spv_id');
+    }
+    public function acknowledgedchimestry(): HasMany
+    {
+        return $this->hasMany(ChimestryAcknowledged::class, 'spv_id');
+    }
 }

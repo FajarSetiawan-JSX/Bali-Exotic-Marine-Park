@@ -27,7 +27,6 @@ return new class extends Migration
             )->cascadeOnDelete();
             $table->boolean('handover')->default(false);
             $table->boolean('done')->default(false);
-            $table->boolean('approved')->default(false);
             $table->timestamps();
         });
     }

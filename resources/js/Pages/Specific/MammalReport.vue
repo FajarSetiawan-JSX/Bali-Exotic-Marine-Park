@@ -2,7 +2,7 @@
 import SearchAnimation from '@/Components/SearchAnimation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head } from '@inertiajs/vue3';
-import { Waves, ShieldCheck, FileText, Funnel, RotateCcw } from "lucide-vue-next";
+import { Waves, ShieldCheck, FileText, Funnel, RotateCcw, ArrowLeft } from "lucide-vue-next";
 import { ref, watch } from 'vue';
 import { onMounted } from 'vue';
 import { eror, succes } from '@/Helper/Toast';

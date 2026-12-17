@@ -54,36 +54,34 @@ async function get(page = 1) {
 async function pdf() {
     try{
         loadingfullscreen.value = true;
-        const response = await axios.get(route('user.download.pdf', props?.user?.id), {
-            responseType: 'blob'
+        const response = await axios.post(route('specific.request.download.pdf.user'),{
+            id: props?.user?.id,
         });
-        const url = URL.createObjectURL(response.data);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'user.pdf';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        succes('Processing', 'Request download PDF has been successfully sent. Please wait for the process to complete.');
+        let jobs = JSON.parse(localStorage.getItem('download') || '[]');
+        jobs.push(response?.data?.id);
+        localStorage.setItem('download', JSON.stringify(jobs));
     }catch(error){
-        const data = JSON.parse(await error.response.data.text());
-        eror(error?.response?.status, data?.message);
+        eror(error?.response?.status, error?.response?.data?.message);
     }finally{
         loadingfullscreen.value = false;
     }
 }
 async function excel() {
-    loadingfullscreen.value = true;
-    setTimeout(()=>{
+    try{
+        loadingfullscreen.value = true;
+        const response = await axios.post(route('specific.request.download.xlsx.user'),{
+            id: props?.user?.id,
+        });
+        succes('Processing', 'Request download .xlsx has been successfully sent. Please wait for the process to complete.');
+        let jobs = JSON.parse(localStorage.getItem('download') || '[]');
+        jobs.push(response?.data?.id);
+        localStorage.setItem('download', JSON.stringify(jobs));
+    }catch(error){
+        eror(error?.response?.status, error?.response?.data?.message);
+    }finally{
         loadingfullscreen.value = false;
-    }, 2000);
-    // try{
-
-    // }catch(error){
-
-    // }finally{
-        
-    // }
+    }
 }
 function next(page){
     if(page){
@@ -305,7 +303,7 @@ onBeforeUnmount(() => {
                         Change Additional Information
                     </button>
                 </div>
-                <div v-if="data.api.includes('user.download.pdf')" class="my-2">
+                <div v-if="data.api.includes('specific.request.download.pdf.user')" class="my-2">
                     <form action="" @submit.prevent="pdf">
                         <button type="submit" class="w-full flex items-center justify-center gap-x-2 bg-rose-400 text-white py-1.5 rounded-md font-second text-sm hover:bg-rose-500 active:scale-95 transition-all duration-300">
                             <FileText size="15" />
@@ -313,7 +311,7 @@ onBeforeUnmount(() => {
                         </button>
                     </form>
                 </div>
-                <div v-if="data.api.includes('user.download.pdf')" class="my-2">
+                <div v-if="data.api.includes('specific.request.download.xlsx.user')" class="my-2">
                     <form action="" @submit.prevent="excel">
                         <button type="submit" class="w-full flex items-center justify-center gap-x-2 bg-green-400 text-white py-1.5 rounded-md font-second text-sm hover:bg-green-500 active:scale-95 transition-all duration-300">
                             <Sheet size="15" />

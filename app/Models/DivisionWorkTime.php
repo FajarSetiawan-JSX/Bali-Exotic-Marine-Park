@@ -18,7 +18,6 @@ class DivisionWorkTime extends Model
     {
         return $this->belongsTo(WorkTime::class, 'work_time_id');
     }
-
     public function templete(): HasMany
     {
         return $this->hasMany(Templete::class, 'division_work_time_id');

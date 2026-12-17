@@ -5,14 +5,21 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { ref } from 'vue';
 import { eror, succes } from '@/Helper/Toast';
 import axios from 'axios';
-import { Package } from 'lucide-vue-next';
+import { Eye, Package } from 'lucide-vue-next';
+import { formatDateTime } from '@/Helper/FormatDateTime.js';
+import Preview from './Preview.vue';
+import LogisticsCreate from '../Logistics/LogisticsCreate.vue';
 
+const props = defineProps(['basic']);
 const emit = defineEmits(['arrive']);
 const search = ref('');
 const openMenu = ref(null);
 const loading = ref(false);
 const orders = ref([]);
 const pagination = ref({});
+const record = ref({});
+const modalPreview = ref(false);
+const modalcreate = ref(false);
 async function get(page = 1) {
     try{
         loading.value = true;
@@ -45,6 +52,28 @@ function prev(page){
         get(page)
     }
 }
+function handleopenpreview(order){
+    record.value = order;
+    modalPreview.value = true;
+}
+function handleclosepreview(){
+    modalPreview.value = false;
+    record.value = {};
+}
+function opencreate(order){
+    record.value = order;
+    modalcreate.value = true;
+}
+function closecreate(){
+    record.value = {};
+    modalcreate.value = false;
+}
+function successcreate(){
+    orders.value = orders.value.filter(item => item?.id !== record.value.id);
+    record.value = {};
+    modalcreate.value = false;
+    succes('Success','Purchase order has been arrived successfully');
+}
 function toggleMenu(id) {
     openMenu.value = openMenu.value === id ? null : id;
 }
@@ -76,6 +105,7 @@ onBeforeUnmount(() => {
                         <th scope="col" class="px-4 py-4">No</th>
                         <th scope="col" class="px-4 py-3">Item</th>
                         <th scope="col" class="px-4 py-3">Status</th>
+                        <th scope="col" class="px-4 py-3">Type</th>
                         <th scope="col" class="px-4 py-3">Officer</th>
                         <th scope="col" class="px-4 py-3">Confirm date</th>
                         <th scope="col" class="px-4 py-3">
@@ -86,7 +116,7 @@ onBeforeUnmount(() => {
                 <tbody>
                     <template v-if="loading">
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="my-5">
                                     <LoadingPrimary />
                                 </div>
@@ -99,8 +129,9 @@ onBeforeUnmount(() => {
                                 <th scope="row" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</th>
                                 <td class="px-4 py-3">{{ order?.item }}</td>
                                 <td class="px-4 py-3">{{ order?.status }}</td>
+                                <td class="px-4 py-3" :class="order.type == 'New' ? 'text-sky-500' : 'text-emerald-500'">{{ order?.type }}</td>
                                 <td class="px-4 py-3">{{ order?.officer?.name }}</td>
-                                <td class="px-4 py-3">{{ order?.confirm_at }}</td>
+                                <td class="px-4 py-3">{{ formatDateTime(order?.approve?.at) }}</td>
                                 <td class="px-4 py-3 flex items-center justify-end relative">
                                     <button @click.stop="toggleMenu(order?.id)" class="inline-flex items-center text-sm font-medium hover:bg-gray-100 p-1.5 text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none" type="button">
                                         <svg class="w-5 h-5" aria-hidden="true" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
@@ -110,7 +141,15 @@ onBeforeUnmount(() => {
                                     <div v-if="openMenu === order?.id" @click.stop class="absolute right-13 bottom-0  z-[99] w-44 bg-white rounded divide-y divide-gray-100 shadow">
                                         <ul class="py-1 text-sm">
                                             <li>
-                                                <button @click="emit('arrive', order)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-500 hover:text-gray-700 hover:bg-yellow-50">
+                                                <button @click="handleopenpreview(order)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-500 hover:text-gray-700 hover:bg-slate-50">
+                                                    <Eye size="15" class="text-slate-500" />
+                                                    Preview
+                                                </button>
+                                            </li>
+                                        </ul>
+                                        <ul class="py-1 text-sm">
+                                            <li>
+                                                <button @click="opencreate(order)" type="button" class="flex w-full items-center gap-x-2 py-2 px-4 text-gray-500 hover:text-gray-700 hover:bg-yellow-50">
                                                     <Package size="15" class="text-yellow-500" />
                                                     Arrive
                                                 </button>
@@ -122,7 +161,7 @@ onBeforeUnmount(() => {
                         </template>
                         <template v-else>
                             <tr>
-                                <td colspan="6">
+                                <td colspan="7">
                                     <p class="text-center font-primary tex-md text-red-500">No Purchase order available</p>
                                 </td>
                             </tr>
@@ -135,4 +174,7 @@ onBeforeUnmount(() => {
     <section class="mt-6">
         <PaginationNumber :pagination="pagination" :name="'Purchase Orders'" @next="next" @page="page" @prev="prev" />
     </section>
+    <Preview v-if="modalPreview" :order="record" @close="handleclosepreview" />
+    <LogisticsCreate v-if="modalcreate" @close="closecreate" @success="successcreate" :basic="props?.basic" :order="record" />
+
 </template>

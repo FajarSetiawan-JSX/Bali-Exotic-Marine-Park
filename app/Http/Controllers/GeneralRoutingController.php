@@ -119,15 +119,22 @@ class GeneralRoutingController extends Controller
         return Inertia::render('General/Reschedule');
     }
 
+    public function effective()
+    {
+        $months = Month::get();
+        $reasons = Reason::where('involving', '=', false)->get();
+        return Inertia::render('General/Effective', ['months' => $months, 'reasons' => $reasons]);
+    }
+
     public function absences()
     {
         return Inertia::render('General/Absence');
     }
     public function presences()
     {
-        return Inertia::render('General/Presence');
+        $months = Month::orderBy('id', 'desc')->take(5)->get();
+        return Inertia::render('General/Presence', ['months' => $months]);
     }
-
     public function basics()
     {
         $templete = Templete::where('user_id', '=', Auth::user()->id)->whereHas('divisionworktime', function ($q) {
@@ -138,7 +145,6 @@ class GeneralRoutingController extends Controller
         })->count();
         return Inertia::render('General/Basic', ['templets' => $templete, 'total' => $total]);
     }
-
     public function basic($id)
     {
         $basic = BasicInformation::where('id', '=', $id)->first();
@@ -209,7 +215,33 @@ class GeneralRoutingController extends Controller
             ]
         );
     }
-
+    public function dailies()
+    {
+        $user = Auth::user();
+        if ($user->getlevel() == 3 && $user->getrole() != 'Head') {
+            return abort(403, 'You are not authorized to access this page!');
+        }
+        $divisions = Division::all();
+        $basics = BasicInformation::where('done', true);
+        if ($user->getlevel() == 3) {
+            $basics = $basics->whereHas('division', function ($q) use ($user) {
+                $q->where('name', '=', $user->getdivision());
+            });
+        }
+        if ($user->getlevel() == 2) {
+            $basics = $basics->whereHas('division.assign', function ($q) use ($user) {
+                $q->where('user_id', '=', $user->id);
+            });
+        }
+        $total = $basics->count();
+        $approve = (clone $basics)->whereHas('approval', function ($q) {
+            $q->where('approved', true);
+        })->count();
+        $acknowledged = (clone $basics)->whereHas('approval.acknowledged', function ($q) {
+            $q->where('acknowledged', true);
+        })->count();
+        return Inertia::render('Specific/Daily', ['divisions' => $divisions, 'total' => $total, 'approve' => $approve, 'acknowledged' => $acknowledged]);
+    }
     public function usercontract($id)
     {
         $user = User::where('id', '=', $id)->with(['contract'])->first();

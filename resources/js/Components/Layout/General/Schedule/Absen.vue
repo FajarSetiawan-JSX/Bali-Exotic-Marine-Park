@@ -50,8 +50,9 @@ async function create() {
         if (form.value.img) {
             data.append('img', form.value.img);
         }
-        await axios.post(route('specific.absen.store'), data);
-        emit('success');
+        const response = await axios.post(route('specific.absen.store'), data);
+        succes('Success','Absence request submitted successfully.');
+        emit('success', response?.data?.data);
     } catch (error) {
         if (error?.response?.status == 422) {
             err.value = error.response.data.errors;
@@ -61,9 +62,6 @@ async function create() {
         loading.value = false;
     }
 }
-onMounted(()=>{
-    console.log(props?.schedule)
-})
 </script>
 
 <template>

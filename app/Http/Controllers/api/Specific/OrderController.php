@@ -216,64 +216,6 @@ class OrderController extends Controller
         }
     }
 
-    public function arrive(Request $request, $id)
-    {
-        $valid = Validator::make($request->all(), [
-            'basic' => 'required|exists:basic_information,id',
-            'supplier' => 'required|string',
-            'item' => 'required|string',
-            'pcs' => 'required|numeric|min:1',
-            'remark' => 'nullable|string|max:200',
-            'price' => 'required|numeric',
-            'img' => 'nullable|image|mimes:jpg,jpeg,png|max:2048'
-        ], [
-            'required' => ':attribute is required.',
-            'exists' => ':attribute does not exist.',
-            'string' => ':attribute must be a string.',
-            'numeric' => ':attribute must be a number.',
-            'min' => ':attribute must be at least :min.',
-            'max' => ':attribute may not exceed :max characters.',
-            'image' => ':attribute must be a valid image.',
-            'mimes' => ':attribute must be a JPG, JPEG, or PNG file.'
-        ])->validate();
-        $data = PurchaseOrder::where('id', '=', $id)->first();
-        if (!$data) {
-            return response()->json(['message' => 'Purchase order ID not found!'], 403);
-        }
-        DB::beginTransaction();
-        try {
-            $path = null;
-            if ($request->hasFile('img')) {
-                $path = $request->file('img')->store('receivingGood', 'public');
-            }
-            $data->arrive()->create([
-                'basic_information_id' => $valid['basic'],
-                'supplier' => $valid['supplier'],
-                'item' => $valid['item'],
-                'nominal' => $valid['price'],
-                'pcs' => $valid['pcs'],
-                'remark' => $valid['remark'],
-                'img' => $path
-            ]);
-            $data->load(['basic.templete.user', 'basic.date', 'spv', 'arrive']);
-            $user = Auth::user();
-            $user->log()->create([
-                'log' => 'Receiving good purchase order at ' . now()->format('d-m-Y')
-            ]);
-            DB::commit();
-            return new GetPurchaseOrderResource($data);
-        } catch (Exception $e) {
-            DB::rollBack();
-            Log::error([
-                'title' => 'Arrive purchase order',
-                'file' => 'Controller : api/Specific/OrderController.php',
-                'pesan' => $e->getMessage(),
-                'baris' => $e->getLine()
-            ]);
-            return response()->json(['message' => 'Server Error'], 500);
-        }
-    }
-
     /**
      * Remove the specified resource from storage.
      */

@@ -18,7 +18,6 @@ const sliderStyle = computed(() => ({
 const search = ref('')
 
 onMounted(()=>{
-    console.log('parent : ',props?.worktime);
 })
 </script>
 

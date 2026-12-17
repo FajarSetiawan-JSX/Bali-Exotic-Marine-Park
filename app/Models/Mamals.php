@@ -17,4 +17,12 @@ class Mamals extends Model
     {
         return $this->hasMany(MamalsReport::class, 'mamal_id');
     }
+    public function cbc(): HasMany
+    {
+        return $this->hasMany(Cbc::class, 'mammal_id');
+    }
+    public function chimestry(): HasMany
+    {
+        return $this->hasMany(Chimestry::class, 'mammal_id');
+    }
 }

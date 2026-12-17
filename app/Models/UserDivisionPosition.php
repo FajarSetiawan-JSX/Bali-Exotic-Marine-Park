@@ -46,4 +46,24 @@ class UserDivisionPosition extends Model
     {
         return $this->hasMany(TaskMM::class, 'user_division_position_id');
     }
+    public function approvereschedule(): HasMany
+    {
+        return $this->hasMany(RescheduleApprove::class, 'user_division_position_id');
+    }
+    public function approveabsence(): HasMany
+    {
+        return $this->hasMany(AbsenceApprove::class, 'user_division_position_id');
+    }
+    public function approvebasicinformation(): HasMany
+    {
+        return $this->hasMany(BasicInformationApproval::class, 'user_division_position_id');
+    }
+    public function approvecbc(): HasMany
+    {
+        return $this->hasMany(CbcApproval::class, 'user_division_position_id');
+    }
+    public function approvechimestry(): HasMany
+    {
+        return $this->hasMany(ChimestryApproval::class, 'user_division_position_id');
+    }
 }
