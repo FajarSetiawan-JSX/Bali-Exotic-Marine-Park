@@ -51,7 +51,6 @@ async function submit() {
         })
         succes('Success', 'Reschedule request submitted successfully.');
     } catch (error) {
-        console.error(error);
         eror(error?.response?.status, error?.response?.data?.message);
     }finally {
         loading.value = false;

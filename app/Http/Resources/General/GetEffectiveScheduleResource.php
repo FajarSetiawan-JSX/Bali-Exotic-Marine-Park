@@ -48,13 +48,17 @@ class GetEffectiveScheduleResource extends JsonResource
                     'id' => $date->id,
                     'date' => $date->date,
                     'schedule' => $schedules->values()->map(function ($schedule) {
-                        $approvedFrom = $schedule->reschedulefrom->sortByDesc('created_at')->first(
-                            fn($reschedule) => $reschedule->approve?->approve === 'approved'
-                        );
-                        $approvedTo = $schedule->rescheduleto->sortByDesc('created_at')->first(
-                            fn($reschedule) => $reschedule->approve?->approve === 'approved'
-                        );
-                        $templete = $approvedFrom?->to?->templete ?? $approvedTo?->from?->templete ?? $schedule->templete;
+                        $templete = $schedule->effectiveTemplete();
+                        $show = false;
+                        if ($templete->user->getrole() == 'Head') {
+                            if ($schedule->absen?->approve?->acknowledged?->acknowledged) {
+                                $show = true;
+                            }
+                        } else {
+                            if ($schedule->absen?->approve?->approve) {
+                                $show = true;
+                            }
+                        }
                         return [
                             'id' => $schedule->id,
                             'absence' => $schedule?->absen ? [
@@ -62,6 +66,7 @@ class GetEffectiveScheduleResource extends JsonResource
                                 'reason' => $schedule->absen->reason?->name,
                                 'information' => $schedule->absen->information ?? null,
                                 'img' => $schedule->absen->img ?? null,
+                                'show' => $show,
                                 'approve' => $schedule->absen?->approve ? [
                                     'id' => $schedule->absen?->approve?->id,
                                     'approve' => $schedule->absen?->approve?->approve,
@@ -90,4 +95,5 @@ class GetEffectiveScheduleResource extends JsonResource
             }),
         ];
     }
+
 }

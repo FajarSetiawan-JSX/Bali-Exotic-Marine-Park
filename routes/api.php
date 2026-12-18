@@ -115,11 +115,11 @@ Route::middleware(['auth:sanctum', 'activity', 'specific'])->group(function () {
     Route::post('/download-pdf/reschedule', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.reschedule');
     Route::post('/download-xlsx/reschedule', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.reschedule');
 
-    Route::post('/download-pdf/effective-schedule', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.schedule.effective');
-    Route::post('/download-xlsx/effective-schedule', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.schedule.effective');
+    Route::post('/download-pdf/effective-schedule', [EffectiveScheduleController::class, 'pdf'])->name('specific.request.download.pdf.schedule.effective');
+    Route::post('/download-xlsx/effective-schedule', [EffectiveScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.schedule.effective');
 
-    Route::post('/download-pdf/absence', [ScheduleController::class, 'pdf'])->name('specific.request.download.pdf.absence');
-    Route::post('/download-xlsx/absence', [ScheduleController::class, 'xlsx'])->name('specific.request.download.xlsx.absence');
+    Route::post('/download-pdf/absence', [AbsenController::class, 'pdf'])->name('specific.request.download.pdf.absence');
+    Route::post('/download-xlsx/absence', [AbsenController::class, 'xlsx'])->name('specific.request.download.xlsx.absence');
 
     Route::post('/upload/presence', [PresenceController::class, 'upload'])->name('specific.request.upload.presence');
     Route::post('/download-pdf/presence', [PresenceController::class, 'pdf'])->name('specific.request.download.pdf.presence');
@@ -240,8 +240,8 @@ Route::middleware(['auth:sanctum', 'activity', 'specific'])->group(function () {
     Route::post('/absen', [AbsenController::class, 'store'])->name('specific.absen.store');
     Route::patch('/absen/{id}', [AbsenController::class, 'update'])->name('specific.absen.update');
     Route::delete('/absen/{id}', [AbsenController::class, 'destroy'])->name('specific.absen.delete');
-    Route::patch('/absen/{id}/approval', [AbsenController::class, 'update'])->name('specific.absen.approval');
-    Route::patch('/absen/{id}/acknowledged', [AbsenController::class, 'update'])->name('specific.absen.acknowledged');
+    Route::patch('/absen/{id}/approval', [AbsenController::class, 'approve'])->name('specific.absen.approval');
+    Route::patch('/absen/{id}/acknowledged', [AbsenController::class, 'acknowledged'])->name('specific.absen.acknowledged');
     Route::post('/schedule', [ScheduleController::class, 'store'])->name('specific.schedule.create');
     Route::patch('/schedule', [ScheduleController::class, 'store'])->name('specific.schedule.update');
     Route::get('/presences', [PresenceController::class, 'index'])->name('specific.presences.index');

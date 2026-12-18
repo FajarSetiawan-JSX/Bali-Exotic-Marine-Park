@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Absen;
 use App\Models\AnswerSheet;
 use App\Models\Area;
 use App\Models\BasicInformation;
@@ -26,6 +27,7 @@ use App\Models\Program;
 use App\Models\ProgramCategory;
 use App\Models\PurchaseOrder;
 use App\Models\Reason;
+use App\Models\Reschedule;
 use App\Models\Supplier;
 use App\Models\Templete;
 use App\Models\User;
@@ -34,8 +36,8 @@ use App\Models\Visitor;
 use App\Models\WaterQuality;
 use App\Models\WorkOrder;
 use App\Models\WorkTime;
-use Carbon\Carbon;
 
+use Carbon\Carbon;
 use function PHPUnit\Framework\matches;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -116,19 +118,89 @@ class GeneralRoutingController extends Controller
 
     public function reschedules()
     {
-        return Inertia::render('General/Reschedule');
+        $user = Auth::user();
+        $months = Month::orderBy('id', 'desc')->take(5)->get();
+        $id = $months->pluck('id')->toArray();
+        $now = $months->firstWhere('month', now()->format('Y-m'));
+        $divisions = Division::where('level_id', '!=', 1)->get();
+        $reschedules = Reschedule::with(['approve.acknowledged'])->whereHas('from.date.month', function ($q) use ($id) {
+            $q->whereIn('id', $id);
+        });
+        if( $user->getlevel() == 3 && $user->getposition() != 'Admin HRD') {
+            if ($user->getrole() == 'Head') {
+                $reschedules = $reschedules->whereHas('from.templete.divisionworktime.division', function ($q) use ($user) {
+                    $q->where('name', '=', $user->getdivision());
+                });
+            } else {
+                $reschedules = $reschedules->whereHas('from.templete.user', function ($q) use ($user) {
+                    $q->where('id', '=', $user->id);
+                });
+            }
+        }
+        if ($user->getlevel() == 2) {
+            $reschedules = $reschedules->whereHas('from.templete.divisionworktime.division.assign', function ($q) use ($user) {
+                $q->where('user_id', '=', $user->id);
+            });
+        }
+        $total = $reschedules->count();
+        $approve = (clone $reschedules)->whereHas('approve', function ($q) {
+            $q->where('approve', '=', 'approved');
+        })->count();
+        $rejected = (clone $reschedules)->whereHas('approve', function ($q) {
+            $q->where('approve', '=', 'rejected');
+        })->count();
+        $waiting = (clone $reschedules)->whereDoesntHave('approve')->count();
+        $acknowledged = (clone $reschedules)->whereHas('approve.acknowledged', function ($q) {
+            $q->where('acknowledged', '=', true);
+        })->count();
+        $waitingAck = (clone $reschedules)->whereHas('approve', function ($q) {
+            $q->where('approve', '=', 'approved');
+        })->whereDoesntHave('approve.acknowledged')->count();
+        return Inertia::render('General/Reschedule', ['total' => $total, 'approve' => $approve, 'rejected' => $rejected, 'waiting' => $waiting, 'acknowledged' => $acknowledged, 'waitingAck' => $waitingAck, 'divisions' => $divisions, 'months' => $months, 'now' => $now]);
     }
 
     public function effective()
     {
         $months = Month::get();
+        $now = Month::where('month', '=', now()->format('Y-m'))->first();
         $reasons = Reason::where('involving', '=', false)->get();
-        return Inertia::render('General/Effective', ['months' => $months, 'reasons' => $reasons]);
+        return Inertia::render('General/Effective', ['months' => $months, 'now' => $now, 'reasons' => $reasons]);
     }
 
     public function absences()
     {
-        return Inertia::render('General/Absence');
+        $user = Auth::user();
+        $months = Month::orderBy('id', 'desc')->take(5)->get();
+        $id = $months->pluck('id')->toArray();
+        $now = $months->firstWhere('month', now()->format('Y-m'));
+        $divisions = Division::where('level_id', '!=', 1)->get();
+        $absences = Absen::with(['approve.acknowledged'])->whereHas('schedule.date.month', function ($q) use ($id) {
+            $q->whereIn('id', $id);
+        });
+        if ($user->getlevel() == 3 && $user->getposition() != 'Admin HRD') {
+            if ($user->getposition() == 'Head') {
+                $absences = $absences->whereHas('schedule.templete.divisionworktime.division', function ($q) use ($user) {
+                    $q->where('name', '=', $user->getdivision());
+                });
+            } else {
+                $absences = $absences->whereHas('schedule.templete.user', function ($q) use ($user) {
+                    $q->where('id', '=', $user->id);
+                });
+            }
+        }
+        if ($user->getlevel() == 2) {
+            $absences = $absences->whereHas('schedule.templete.divisionworktime.division.assign', function ($q) use ($user) {
+                $q->where('user_id', '=', $user->id);
+            });
+        }
+        $total = $absences->count();
+        $approve = (clone $absences)->whereHas('approve', function ($q) {
+            $q->where('approve', '=', true);
+        })->count();
+        $acknowledged = (clone $absences)->whereHas('approve.acknowledged', function ($q) {
+            $q->where('acknowledged', '=', true);
+        })->count();
+        return Inertia::render('General/Absence', ['months' => $months, 'now' => $now, 'divisions' => $divisions, 'total' => $total, 'approve' => $approve, 'acknowledged' => $acknowledged]);
     }
     public function presences()
     {

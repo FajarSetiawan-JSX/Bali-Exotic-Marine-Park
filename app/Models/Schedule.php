@@ -35,4 +35,32 @@ class Schedule extends Model
     {
         return $this->hasOne(Presences::class, 'schedule_id');
     }
+
+    public function effectiveTemplete(): ?Templete
+    {
+        $requesterRole = $this->templete?->user?->getrole();
+        $approvedFrom = $this->reschedulefrom->sortByDesc('created_at')->first(
+            fn (Reschedule $reschedule) => $this->isRescheduleReady($reschedule, $requesterRole)
+        );
+        $approvedTo = $this->rescheduleto->sortByDesc('created_at')->first(
+            fn (Reschedule $reschedule) => $this->isRescheduleReady(
+                $reschedule,
+                $reschedule->from?->templete?->user?->getrole()
+            )
+        );
+
+        return $approvedFrom?->to?->templete
+            ?? $approvedTo?->from?->templete
+            ?? $this->templete;
+    }
+
+    private function isRescheduleReady(Reschedule $reschedule, ?string $requesterRole): bool
+    {
+        if ($reschedule->approve?->approve !== 'approved') {
+            return false;
+        }
+
+        return $requesterRole !== 'Head'
+            || (bool) $reschedule->approve?->acknowledged?->acknowledged;
+    }
 }

@@ -29,13 +29,65 @@ class RescheduleController extends Controller
         $division = $user->getdivision();
         $reschedules = Reschedule::with(['from.templete.user', 'from.date', 'to.templete.user', 'to.date', 'approve.acknowledged']);
         if ($user->getlevel() === 3 && $user->getposition() !== 'Admin HRD') {
-            $reschedules = $reschedules->whereHas('from.templete.user.divisionPosition.divisionPosition.division', function ($query) use ($division) {
-                $query->where('name', '=', $division);
-            });
+            if($user->getrole() === 'Head'){
+                $reschedules = $reschedules->whereHas('from.templete.user.divisionPosition.divisionPosition.division', function ($query) use ($division) {
+                    $query->where('name', '=', $division);
+                });
+            }else{
+                $reschedules = $reschedules->whereHas('from.templete.user', function ($query) use ($user) {
+                    $query->where('user_id', '=', $user->id);
+                });
+            }
         }
         if ($user->getlevel() === 2) {
             $reschedules = $reschedules->whereHas('from.templete.user.divisionPosition.divisionPosition.division.assign', function ($query) use ($user) {
                 $query->where('user_id', '=', $user->id);
+            });
+        }
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $reschedules = $reschedules->whereHas('from.templete.user', function ($query) use ($search) {
+                $query->where('name', 'like', '%' . $search . '%');
+            });
+        }
+        if ($request->filled('filterapproval')) {
+            $filterapproval = $request->filterapproval;
+            if ($filterapproval === 'Approve') {
+                $reschedules = $reschedules->whereHas('approve', function ($query) {
+                    $query->where('approve', '=', 'approved');
+                });
+            } elseif ($filterapproval === 'Waiting') {
+                $reschedules = $reschedules->whereHas('approve', function ($query) {
+                    $query->whereNull('approve');
+                });
+            } elseif ($filterapproval === 'Rejected') {
+                $reschedules = $reschedules->whereHas('approve', function ($query) {
+                    $query->where('approve', '=', 'rejected');
+                });
+            }
+        }
+        if ($request->filled('filteracknowled')) {
+            $filteracknowled = $request->filteracknowled;
+            if ($filteracknowled === 'Acknowledged') {
+                $reschedules = $reschedules->whereHas('approve.acknowledged', function ($query) {
+                    $query->where('acknowledged', '=', true);
+                });
+            } elseif ($filteracknowled === 'Waiting') {
+                $reschedules = $reschedules->whereHas('approve', function ($query) {
+                    $query->where('approve', '=', 'approved');
+                })->whereDoesntHave('approve.acknowledged');
+            }
+        }
+        if ($request->filled('filterdivision')) {
+            $filterdivision = $request->filterdivision;
+            $reschedules = $reschedules->whereHas('from.templete.user.divisionPosition.divisionPosition.division', function ($query) use ($filterdivision) {
+                $query->where('id', '=', $filterdivision);
+            });
+        }
+        if ($request->filled('filtermonth')) {
+            $filtermonth = $request->filtermonth;
+            $reschedules = $reschedules->whereHas('from.date.month', function ($query) use ($filtermonth) {
+                $query->where('id', '=', $filtermonth);
             });
         }
         return GetReschedulesResource::collection($reschedules->orderBy('created_at', 'desc')->paginate(10)->withQueryString());

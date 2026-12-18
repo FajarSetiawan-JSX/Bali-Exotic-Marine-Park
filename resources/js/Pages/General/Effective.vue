@@ -4,7 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
 import 'aos/dist/aos.css';
-import { eror } from '@/Helper/Toast';
+import { eror, succes } from '@/Helper/Toast';
 import { CalendarDays, FileText, FileSpreadsheet, CalendarCheck, Plus, Undo2 } from 'lucide-vue-next';
 import vSelect from 'vue-select';
 import 'vue-select/dist/vue-select.css';
@@ -16,8 +16,8 @@ import NavLink from '@/Components/NavLink.vue';
 import Absen from '@/Components/Layout/General/Schedule/Absen.vue';
 
 const user = usePage().props?.auth;
-const props = defineProps(['months', 'reasons']);
-const filtermonth = ref('');
+const props = defineProps(['months', 'reasons', 'now']);
+const filtermonth = ref(props?.now ?? '');
 const dates = ref([]);
 const month = ref('');
 const selectedDateId = ref(null);
@@ -62,6 +62,13 @@ const myschedule = computed(() => {
     return selectedDate.value?.schedule?.find((schedule) => {
         return schedule.templete?.user?.id === user?.user?.id;
     }) ?? null
+});
+const allowedAbsence = computed(() => {
+    if(user?.role == 'Head'){
+        return !myschedule.value?.absence?.approve?.acknowledged?.acknowledged ? true : false;
+    }else{
+        return !myschedule.value?.absence?.approve?.approve ? true : false;
+    }
 });
 const isPastDate = computed(() => {
     return selectedDate.value?.date < today.value;
@@ -122,7 +129,9 @@ async function pdf() {
     }
     try{
         loadingdownload.value = true;
-        const response = await axios.post(route('specific.request.download.pdf.user.all'), {});
+        const response = await axios.post(route('specific.request.download.pdf.schedule.effective'), {
+            month: filtermonth.value?.id
+        });
         succes('Processing', 'Request download PDF effective schedule has been successfully sent. Please wait for the process to complete.');
         let jobs = JSON.parse(localStorage.getItem('download') || '[]');
         jobs.push(response?.data?.id);
@@ -140,7 +149,9 @@ async function xlsx() {
     }
     try{
         loadingdownload.value = true;
-        const response = await axios.post(route('specific.request.download.xlsx.user.all'), {});
+        const response = await axios.post(route('specific.request.download.xlsx.schedule.effective'), {
+            month: filtermonth.value?.id
+        });
         succes('Processing', 'Request download XLSX effective schedule has been successfully sent. Please wait for the process to complete.');
         let jobs = JSON.parse(localStorage.getItem('download') || '[]');
         jobs.push(response?.data?.id);
@@ -177,7 +188,7 @@ onMounted(() => {
                 <div>
                     <div class="flex flex-wrap items-center gap-2" data-aos="fade-up" data-aos-delay="300">
                         <h2 class="text-xl font-bold sm:text-2xl">Effective Schedule</h2>
-                        <span class="rounded-full bg-sky-500/20 px-2 py-0.5 text-xs text-sky-200">Bali Exotica Marine Park</span>
+                        <span class="rounded-full bg-sky-500/20 px-2 py-0.5 text-xs text-sky-200">Bali Exotic Marine Park</span>
                     </div>
                     <p data-aos="fade-up" data-aos-delay="400" class="mt-1 max-w-xl text-xs text-slate-300 sm:text-sm">Monitor daily staff off-duty rosters, inspect shift assignments across all 31 days, and manage absences or reschedules in one place.</p>
                 </div>
@@ -254,7 +265,7 @@ onMounted(() => {
                 </div>
                 <div class="flex gap-2 text-xs font-medium">
                     <template v-if="myschedule && !isPastDate">
-                        <button v-if="user?.level == 3" type="button" @click="modalabsen = true" class="flex items-center justify-center px-3 py-1.5 gap-x-2 bg-red-600 hover:bg-red-500 rounded-lg text-white active:scale-95 transition-all duration-300 text-xs font-second">
+                        <button v-if="user?.level == 3" type="button" :disabled="myschedule?.absence" :class="myschedule?.absence ? 'opacity-50 cursor-not-allowed' : 'opacity-100 cursor-pointer active:scale-95 transition-all duration-300'" @click="modalabsen = true" class="flex items-center justify-center px-3 py-1.5 gap-x-2 bg-red-600 hover:bg-red-500 rounded-lg text-white text-xs font-second">
                             <span>Absence submission</span>
                         </button>
                         <Link :href="route('reschedule.create', myschedule.id)" class="flex items-center justify-center px-3 py-1.5 gap-x-2 border border-slate-200 hover:bg-emerald-50 rounded-lg text-slate-700 active:scale-95 transition-all duration-300 text-xs font-second">
@@ -277,7 +288,7 @@ onMounted(() => {
                     <span><small class="mb-1 block text-xs text-slate-400">Position</small>{{ schedulePosition(schedule) }}</span>
                     <span><small class="mb-1 block text-xs text-slate-400">Shift</small>{{ schedule.templete?.name ?? '—' }}</span>
                     <span><small class="mb-1 block text-xs text-slate-400">Hours</small>{{ scheduleTime(schedule) }}</span>
-                    <span><small class="mb-1 block text-xs text-slate-400">Absence</small v-if="schedule?.absence?.approve?.approve"><span class="text-red-600 font-semibold">{{ schedule?.absence?.reason }}</span></span>
+                    <span><small class="mb-1 block text-xs text-slate-400">Absence</small><span v-if="schedule?.absence?.show" class="text-red-600 font-semibold">{{ schedule?.absence?.reason }}</span></span>
                 </div>
             </div>
             <p v-else class="p-5 text-sm text-slate-500">No schedules for this date.</p>

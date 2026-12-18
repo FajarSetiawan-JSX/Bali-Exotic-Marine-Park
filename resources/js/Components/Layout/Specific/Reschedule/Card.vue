@@ -1,7 +1,7 @@
 <script setup>
 import { formatDateTime } from '@/Helper/FormatDateTime';
 import { formatTime } from '@/Helper/FormatTime';
-import { ArrowDown, ArrowLeftRight, Check, X } from 'lucide-vue-next';
+import { ArrowDown, ArrowLeftRight, Calendar, Check, X } from 'lucide-vue-next';
 import { usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { onMounted, ref } from 'vue';
@@ -64,7 +64,7 @@ onMounted(() => {
                             </div>
                         </template>
                         <template v-else>
-                            <div class="px-2 rounded-lg max-w-max bg-red-200 text-red-500 text-xs">
+                            <div class="px-2 rounded-lg max-w-max bg-red-200 text-red-500 text-xs flex items-start gap-1">
                                <X class="text-xs" size="15" /> Rejected
                             </div>
                         </template>
@@ -78,7 +78,7 @@ onMounted(() => {
                 </div>
 
                 <span class="text-xs text-gray-500 sm:text-right">
-                    {{ formatDateTime(props?.reschedule?.at) }}
+                    Submitted at {{ formatDateTime(props?.reschedule?.at) }}
                 </span>
             </div>
             <div class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 lg:flex-row lg:items-center lg:gap-4">
@@ -90,6 +90,7 @@ onMounted(() => {
                     <p class="break-words text-xs text-gray-500">{{ props?.reschedule?.from?.templete?.user?.name }}</p>
                     <p class="break-words text-xs text-gray-800">{{ props?.reschedule?.from?.templete?.user?.division }}</p>
                     <p class="break-words text-xs text-gray-500">{{ props?.reschedule?.from?.templete?.user?.position }}</p>
+                    <p class="break-words text-xs text-gray-500 flex items-center justify-start gap-1"><Calendar size="14" /> {{ props?.reschedule?.from?.date }}</p>
                 </div>
                 <ArrowLeftRight class="h-5 w-5 shrink-0 rotate-90 text-sky-600 lg:rotate-0" />
                 <div class="min-w-0 flex-1">
@@ -100,6 +101,7 @@ onMounted(() => {
                     <p class="break-words text-xs text-gray-500">{{ props?.reschedule?.to?.templete?.user?.name }}</p>
                     <p class="break-words text-xs text-gray-800">{{ props?.reschedule?.to?.templete?.user?.division }}</p>
                     <p class="break-words text-xs text-gray-500">{{ props?.reschedule?.to?.templete?.user?.position }}</p>
+                    <p class="break-words text-xs text-gray-500 flex items-center justify-start gap-1"><Calendar size="14" /> {{ props?.reschedule?.to?.date }}</p>
                 </div>
             </div>
             <div class="mt-3 break-words border-l-4 border-sky-300 pl-2.5 text-xs italic leading-relaxed text-gray-500">

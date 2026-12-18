@@ -3212,18 +3212,6 @@ class DatabaseSeeder extends Seeder
         $headsuperadmin->web()->create([
             'web_id' => $schedule->id,
         ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $cbc->id,
-        ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $cbcPreview->id,
-        ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $chimestry->id,
-        ]);
-        $headsuperadmin->web()->create([
-            'web_id' => $chimestryPreview->id,
-        ]);
         $headsuperadmin->api()->create([
             'api_id' => $webapi->id,
         ]);
@@ -3572,13 +3560,6 @@ class DatabaseSeeder extends Seeder
         $headsuperadmin->api()->create([
             'api_id' => $apibasic->id,
         ]);
-        $headsuperadmin->api()->create([
-            'api_id' => $apiaccesscbc->id,
-        ]);
-        $headsuperadmin->api()->create([
-            'api_id' => $apiaccesschimestry->id,
-        ]);
-
         //SUPERVISOR
         $supervisor = $level2->division()->create([
             'name' => 'Supervisor',
@@ -3691,9 +3672,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $headsupervisor->web()->create([
             'web_id' => $closinggearpreviewpage->id,
-        ]);
-        $headsupervisor->web()->create([
-            'web_id' => $presences->id,
         ]);
         $headsupervisor->web()->create([
             'web_id' => $effective->id,
@@ -4031,9 +4009,6 @@ class DatabaseSeeder extends Seeder
         ]);
         $staffsupervisor->web()->create([
             'web_id' => $closinggearpreviewpage->id,
-        ]);
-        $staffsupervisor->web()->create([
-            'web_id' => $presences->id,
         ]);
         $staffsupervisor->web()->create([
             'web_id' => $effective->id,
@@ -9659,10 +9634,6 @@ class DatabaseSeeder extends Seeder
         $headoffice->web()->create([
             'web_id' => $incidentEdit->id,
         ]);
-        //FIX: tambah akses $absences dan $presences untuk $headoffice
-        $headoffice->web()->create([
-            'web_id' => $presences->id,
-        ]);
         $headoffice->web()->create([
             'web_id' => $absences->id,
         ]);
@@ -9846,7 +9817,6 @@ class DatabaseSeeder extends Seeder
         $hrd->web()->create([
             'web_id' => $incidentEdit->id,
         ]);
-        //FIX: tambah akses $absences, $presences, dan $effective untuk $hrd
         $hrd->web()->create([
             'web_id' => $presences->id,
         ]);

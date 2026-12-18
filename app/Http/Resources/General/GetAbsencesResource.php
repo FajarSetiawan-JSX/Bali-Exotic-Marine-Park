@@ -16,6 +16,7 @@ class GetAbsencesResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'at' => $this->created_at,
             'schedule' => [
                 'id' => $this->schedule?->id,
                 'date' => $this->schedule?->date?->date,
@@ -25,6 +26,9 @@ class GetAbsencesResource extends JsonResource
                     'user' => [
                         'id' => $this->schedule?->templete?->user?->id,
                         'name' => $this->schedule?->templete?->user?->name,
+                        'profile' => $this->schedule?->templete?->user?->profile ?? null,
+                        'division' => $this->schedule?->templete?->user?->getdivision(),
+                        'position' => $this->schedule?->templete?->user?->getposition(),
                     ],
                     'templetetime' => [
                         'id' => $this->schedule?->templete?->templetetime?->id,
@@ -46,7 +50,11 @@ class GetAbsencesResource extends JsonResource
                 'id' => $this->approve?->id,
                 'approve' => $this->approve?->approve,
                 'at' => $this->approve?->created_at,
-                'acknowledged' => $this->approve?->acknowledged ?? null,
+                'acknowledged' => $this->approve?->acknowledged ? [
+                    'id' => $this->approve?->acknowledged?->id,
+                    'acknowledged' => $this->approve?->acknowledged?->acknowledged,
+                    'at' => $this->approve?->acknowledged?->created_at,
+                ] : null,
             ] : null,
         ];
     }
